@@ -3,7 +3,7 @@
 #define DEVICE_DEL(name, wrapper_t)                                             \
     static mp_obj_t lpf2_##name##_del(mp_obj_t self_in)                         \
     {                                                                           \
-        lpf2_device_slot_del<wrapper_t>(self_in);                               \
+        lpf2_device_del<wrapper_t>(self_in);                                    \
         return mp_const_none;                                                   \
     }                                                                           \
     static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_##name##_del_obj, lpf2_##name##_del)
@@ -669,14 +669,14 @@ DEVICE_DEL(port_expander_dev, SELF_TYPE);
 static mp_obj_t lpf2_port_expander_dev_get_port(mp_obj_t self_in, mp_obj_t port_num_in)
 {
     uint8_t num = (uint8_t)mp_obj_get_uint(port_num_in);
-    Lpf2::Port *p = GET_PE_CPP(self_in)->getPort((Lpf2::PortNum)num);
+    std::shared_ptr<Lpf2::Port> p = GET_PE_CPP(self_in)->getPort((Lpf2::PortNum)num);
     if (!p)
         mp_raise_ValueError(MP_ERROR_TEXT("invalid port number"));
 
-    mp_obj_lpf2_port_t *o = m_new_obj(mp_obj_lpf2_port_t);
+    mp_obj_lpf2_port_t *o = (mp_obj_lpf2_port_t *)m_malloc_with_finaliser(sizeof(mp_obj_lpf2_port_t));
     o->base.type = &lpf2_port_type;
-    o->cpp_obj = p;
-    o->owned = false;
+    o->cpp_obj = p.get();
+    o->shared = new std::shared_ptr<Lpf2::Port>(std::move(p)); // stays valid after the expander is gone (inert)
     o->is_trampoline = false;
     o->parent_ref = self_in;
     return MP_OBJ_FROM_PTR(o);

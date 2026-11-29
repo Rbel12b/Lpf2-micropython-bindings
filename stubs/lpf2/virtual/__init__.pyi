@@ -15,14 +15,24 @@ class port(_port):
     """A pretend port that holds a pretend :class:`device`.
 
     It works like any other :class:`lpf2.port`; commands sent to it go to
-    your device's functions.
+    your device's functions. :meth:`~lpf2.port.device` gives you the
+    normal LEGO device object for it (for example a ``hub_led`` for a
+    hub-LED descriptor), not your pretend device itself.
     """
 
     def attachDevice(self, device: device) -> None:
-        """Put ``device`` into this port (replacing any device already there)."""
+        """Put ``device`` into this port (replacing any device already there).
+
+        ``device`` is a :class:`device` or a
+        :class:`lpf2.port_expander.virtual_port_expander_device`.
+
+        Works like plugging it in: a device object from :meth:`device` comes
+        back to life if ``device`` is the same kind. The port keeps ``device``
+        alive while it is attached.
+        """
         ...
     def detachDevice(self) -> None:
-        """Take the device out; the port is then empty."""
+        """Take the device out (like unplugging it); the port is then empty."""
         ...
 
 class device:

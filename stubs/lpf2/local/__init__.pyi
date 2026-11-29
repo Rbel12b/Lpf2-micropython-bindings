@@ -192,7 +192,10 @@ class emulated_port:
         ...
 
     def attachDevice(self, device: _virtual_device) -> None:
-        """Choose the pretend device the other hub will see — a :class:`lpf2.virtual.device` or a port expander."""
+        """Choose the pretend device the other hub will see — a :class:`lpf2.virtual.device` or a port expander.
+
+        The port keeps ``device`` alive while it is attached.
+        """
         ...
 
     def detachDevice(self) -> None:

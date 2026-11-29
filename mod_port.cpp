@@ -9,59 +9,53 @@ extern "C" {
 
 // Build a typed device wrapper for the current device on `port`.
 // Returns mp_const_none if no device is attached. Allocates a heap
-// shared_ptr<DeviceSlot> in the wrapper's `slot` field, freed by __del__.
+// shared_ptr<Device> in the wrapper's `device` field, freed by __del__.
 template <typename Wrapper>
 static mp_obj_t lpf2_make_device_wrapper(mp_obj_t port_obj_in,
                                          const mp_obj_type_t *type,
-                                         std::shared_ptr<Lpf2::DeviceSlot> handle,
-                                         uint32_t gen)
+                                         const std::shared_ptr<Lpf2::Device> &dev)
 {
     auto *o = (Wrapper *)m_malloc_with_finaliser(sizeof(Wrapper));
     o->base.type = type;
-    o->slot = new std::shared_ptr<Lpf2::DeviceSlot>(std::move(handle));
-    o->gen = gen;
+    o->device = new std::shared_ptr<Lpf2::Device>(dev);
     o->port_ref = port_obj_in;
     return MP_OBJ_FROM_PTR(o);
 }
 
 static mp_obj_t lpf2_port_make_device_obj(mp_obj_t port_obj_in, Lpf2::Port *port)
 {
-    Lpf2::Device *dev = port->device();
+    std::shared_ptr<Lpf2::Device> dev = port->device();
     if (!dev)
         return mp_const_none;
-    auto handle = port->deviceHandle();
-    if (!handle)
-        return mp_const_none;
-    uint32_t gen = handle->gen;
 
     if (dev->hasCapability(Lpf2::Devices::EncoderMotor::CAP))
         return lpf2_make_device_wrapper<mp_obj_lpf2_encoder_motor_t>(
-            port_obj_in, &lpf2_encoder_motor_type, handle, gen);
+            port_obj_in, &lpf2_encoder_motor_type, dev);
     if (dev->hasCapability(Lpf2::Devices::BasicMotor::CAP))
         return lpf2_make_device_wrapper<mp_obj_lpf2_basic_motor_t>(
-            port_obj_in, &lpf2_basic_motor_type, handle, gen);
+            port_obj_in, &lpf2_basic_motor_type, dev);
     if (dev->hasCapability(Lpf2::Devices::ColorDistanceSensor::CAP))
         return lpf2_make_device_wrapper<mp_obj_lpf2_color_distance_sensor_t>(
-            port_obj_in, &lpf2_color_distance_sensor_type, handle, gen);
+            port_obj_in, &lpf2_color_distance_sensor_type, dev);
     if (dev->hasCapability(Lpf2::Devices::TechnicColorSensor::CAP))
         return lpf2_make_device_wrapper<mp_obj_lpf2_color_sensor_t>(
-            port_obj_in, &lpf2_color_sensor_type, handle, gen);
+            port_obj_in, &lpf2_color_sensor_type, dev);
     if (dev->hasCapability(Lpf2::Devices::TechnicDistanceSensor::CAP))
         return lpf2_make_device_wrapper<mp_obj_lpf2_distance_sensor_t>(
-            port_obj_in, &lpf2_distance_sensor_type, handle, gen);
+            port_obj_in, &lpf2_distance_sensor_type, dev);
     if (dev->hasCapability(Lpf2::Devices::HubLED::CAP))
         return lpf2_make_device_wrapper<mp_obj_lpf2_hub_led_t>(
-            port_obj_in, &lpf2_hub_led_type, handle, gen);
+            port_obj_in, &lpf2_hub_led_type, dev);
     if (dev->hasCapability(Lpf2::Devices::HubAccelerometer::CAP))
         return lpf2_make_device_wrapper<mp_obj_lpf2_accelerometer_t>(
-            port_obj_in, &lpf2_accelerometer_type, handle, gen);
+            port_obj_in, &lpf2_accelerometer_type, dev);
     if (dev->hasCapability(Lpf2::Devices::HubGyroscope::CAP))
         return lpf2_make_device_wrapper<mp_obj_lpf2_gyroscope_t>(
-            port_obj_in, &lpf2_gyroscope_type, handle, gen);
+            port_obj_in, &lpf2_gyroscope_type, dev);
 #if LPF2_HAS_PORT_EXPANDER
     if (dev->hasCapability(Lpf2::Devices::PortExpander::CAP))
         return lpf2_make_device_wrapper<mp_obj_lpf2_port_expander_dev_t>(
-            port_obj_in, &lpf2_port_expander_type, handle, gen);
+            port_obj_in, &lpf2_port_expander_type, dev);
 #endif
     return mp_const_none;
 }
@@ -77,8 +71,8 @@ static mp_obj_t lpf2_port_make_new(const mp_obj_type_t *type,
     o->base.type = type;
 
     o->cpp_obj = new PortTrampoline(MP_OBJ_FROM_PTR(o));
+    o->shared = new std::shared_ptr<Lpf2::Port>(o->cpp_obj);
     o->is_trampoline = true;
-    o->owned = true;
     o->parent_ref = MP_OBJ_NULL;
     lpf2_reg_add<Lpf2::Port>(o->cpp_obj);
 
@@ -393,13 +387,8 @@ MP_DEFINE_CONST_FUN_OBJ_2);
 DEFINE_PORT_METHOD(del, (mp_obj_t self_in)
 {
     auto self = GET_SELF();
-    LPF2_LOG_V("Deleting Port, owner: %s", self->owned ? "true" : "false");
-    if (self->owned && self->cpp_obj)
-    {
-        lpf2_reg_remove<Lpf2::Port>(self->cpp_obj);
-        delete self->cpp_obj;
-        self->cpp_obj = nullptr;
-    }
+    LPF2_LOG_V("Deleting Port, shared: %s", self->shared ? "true" : "false");
+    lpf2_port_release(MP_OBJ_FROM_PTR(self));
     return mp_const_none;
 },
 MP_DEFINE_CONST_FUN_OBJ_1);

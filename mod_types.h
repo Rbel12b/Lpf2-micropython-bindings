@@ -46,6 +46,8 @@ static inline mp_obj_t lpf2_cast_to_native_base(mp_obj_t obj, const mp_obj_type_
 #include "Lpf2/HubEmulation.hpp"
 #include "Lpf2/DeviceManager.hpp"
 #include <vector>
+#include <memory>
+#include "Port_tampoline.h"
 #include <algorithm>
 
 // Registry of live, Python-created C++ objects that need periodic update().
@@ -172,13 +174,18 @@ extern "C" void lpf2_update_all(void);
 
 extern "C" {
 
+// Port wrappers (lpf2.port and lpf2.virtual.port share this prefix layout).
+// `shared` holds this wrapper's share of the C++ port (Python-created ports,
+// remote hub ports, port expander sub-ports); nullptr for statically owned
+// ports (hub.ports.*). Freed in __del__; C++ holders (HubEmulation, a virtual
+// port expander) may keep the port alive longer.
 typedef struct _mp_obj_lpf2_port_t
 {
     mp_obj_base_t base;
     Lpf2::Port *cpp_obj = nullptr;
-    bool owned = false; // if true cpp_obj is owned by the mp obj
+    std::shared_ptr<Lpf2::Port> *shared = nullptr;
     bool is_trampoline = false;
-    mp_obj_t parent_ref; // lifetime anchor for non-owning wrappers (e.g. port_expander_dev)
+    mp_obj_t parent_ref; // keeps the parent wrapper (hub / expander) alive, for identity of cached wrappers
 } mp_obj_lpf2_port_t;
 extern const mp_obj_type_t lpf2_port_type;
 extern const mp_obj_type_t lpf2_local_port_type;
@@ -196,7 +203,7 @@ typedef struct _mp_obj_lpf2_virtual_port_t
 {
     mp_obj_base_t base;
     Lpf2::Virtual::Port *cpp_obj = nullptr;
-    bool owned = false; // if true cpp_obj is owned by the mp obj
+    std::shared_ptr<Lpf2::Port> *shared = nullptr; // same slot as mp_obj_lpf2_port_t::shared
     bool is_trampoline = false;
     mp_obj_t device_ref; // keeps attached virtual device alive for GC
 } mp_obj_lpf2_virtual_port_t;
@@ -233,7 +240,7 @@ typedef struct _mp_obj_lpf2_virtual_device_t
 {
     mp_obj_base_t base;
     Lpf2::Virtual::Device *cpp_obj = nullptr;
-    bool owned = false; // if true cpp_obj is owned by the mp obj
+    std::shared_ptr<Lpf2::Virtual::Device> *shared = nullptr; // this wrapper's share; freed in __del__
     mp_obj_t descriptor_ref; // keeps DeviceDescriptor alive (GenericDevice holds a reference)
     mp_obj_t write_data_cb;  // optional Python writeData callback
 } mp_obj_lpf2_virtual_device_t;
@@ -260,61 +267,52 @@ extern const mp_obj_type_t lpf2_emulated_port_type;
 
 typedef struct {
     mp_obj_base_t base;
-    // Heap-allocated shared handle to the port-owned Device. The pointer
-    // (and the shared_ptr itself) is created when the wrapper is minted
-    // by Port::device(); freed in __del__. `gen` is the slot generation
-    // observed at handoff — methods raise if it no longer matches.
-    std::shared_ptr<Lpf2::DeviceSlot> *slot;
-    uint32_t gen;
+    // Heap-allocated shared ownership of the Device returned by
+    // Port::device(); freed in __del__. Tracks the port: methods no-op
+    // while unplugged or after a different kind of device replaced it
+    // (Lpf2::Device::_exists() false), and work again on re-plug.
+    std::shared_ptr<Lpf2::Device> *device;
     mp_obj_t port_ref;
 } mp_obj_lpf2_basic_motor_t;
 typedef struct {
     mp_obj_base_t base;
-    std::shared_ptr<Lpf2::DeviceSlot> *slot;
-    uint32_t gen;
+    std::shared_ptr<Lpf2::Device> *device;
     mp_obj_t port_ref;
 } mp_obj_lpf2_encoder_motor_t;
 typedef struct {
     mp_obj_base_t base;
-    std::shared_ptr<Lpf2::DeviceSlot> *slot;
-    uint32_t gen;
+    std::shared_ptr<Lpf2::Device> *device;
     mp_obj_t port_ref;
 } mp_obj_lpf2_color_sensor_t;
 typedef struct {
     mp_obj_base_t base;
-    std::shared_ptr<Lpf2::DeviceSlot> *slot;
-    uint32_t gen;
+    std::shared_ptr<Lpf2::Device> *device;
     mp_obj_t port_ref;
 } mp_obj_lpf2_distance_sensor_t;
 typedef struct {
     mp_obj_base_t base;
-    std::shared_ptr<Lpf2::DeviceSlot> *slot;
-    uint32_t gen;
+    std::shared_ptr<Lpf2::Device> *device;
     mp_obj_t port_ref;
 } mp_obj_lpf2_color_distance_sensor_t;
 typedef struct {
     mp_obj_base_t base;
-    std::shared_ptr<Lpf2::DeviceSlot> *slot;
-    uint32_t gen;
+    std::shared_ptr<Lpf2::Device> *device;
     mp_obj_t port_ref;
 } mp_obj_lpf2_hub_led_t;
 typedef struct {
     mp_obj_base_t base;
-    std::shared_ptr<Lpf2::DeviceSlot> *slot;
-    uint32_t gen;
+    std::shared_ptr<Lpf2::Device> *device;
     mp_obj_t port_ref;
 } mp_obj_lpf2_accelerometer_t;
 typedef struct {
     mp_obj_base_t base;
-    std::shared_ptr<Lpf2::DeviceSlot> *slot;
-    uint32_t gen;
+    std::shared_ptr<Lpf2::Device> *device;
     mp_obj_t port_ref;
 } mp_obj_lpf2_gyroscope_t;
 #if LPF2_HAS_PORT_EXPANDER
 typedef struct {
     mp_obj_base_t base;
-    std::shared_ptr<Lpf2::DeviceSlot> *slot;
-    uint32_t gen;
+    std::shared_ptr<Lpf2::Device> *device;
     mp_obj_t port_ref;
 } mp_obj_lpf2_port_expander_dev_t;
 #endif
@@ -332,31 +330,55 @@ extern const mp_obj_type_t lpf2_port_expander_type;
 
 } // extern "C"
 
-// Resolve the typed device pointer from a slot-based wrapper; raise
-// RuntimeError if the slot was invalidated since this wrapper was created.
+// Resolve the typed device pointer from a device wrapper. The device may
+// be unplugged or replaced on its port; it is still a valid object and its
+// members fail silently, so no check is done here.
 template <typename Cpp, typename Wrapper>
 static inline Cpp *lpf2_device_get_cpp(mp_obj_t self_in)
 {
     auto *self = (Wrapper *)MP_OBJ_TO_PTR(self_in);
-    if (!self->slot || !*self->slot) {
-        mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("device no longer available"));
+    if (!self->device || !*self->device) {
+        mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("device not available"));
     }
-    Lpf2::DeviceSlot &slot = **self->slot;
-    if (slot.gen != self->gen || slot.ptr == nullptr) {
-        mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("device no longer available"));
-    }
-    return static_cast<Cpp *>(slot.ptr);
+    return static_cast<Cpp *>(self->device->get());
 }
 
 // Free the heap-allocated shared_ptr; safe to call multiple times.
 template <typename Wrapper>
-static inline void lpf2_device_slot_del(mp_obj_t self_in)
+static inline void lpf2_device_del(mp_obj_t self_in)
 {
     auto *self = (Wrapper *)MP_OBJ_TO_PTR(self_in);
-    if (self->slot) {
-        delete self->slot;
-        self->slot = nullptr;
+    if (self->device) {
+        delete self->device;
+        self->device = nullptr;
     }
+}
+
+// Shared handle to a native port wrapper's C++ port, for C++ APIs that take
+// shared ownership. Statically owned ports (no `shared`) get a non-owning
+// handle — they live for the whole program.
+static inline std::shared_ptr<Lpf2::Port> lpf2_port_shared(mp_obj_t native_port)
+{
+    auto *p = (mp_obj_lpf2_port_t *)MP_OBJ_TO_PTR(native_port);
+    if (p->shared)
+        return *p->shared;
+    return std::shared_ptr<Lpf2::Port>(p->cpp_obj, [](Lpf2::Port *) {});
+}
+
+// Drop a port wrapper's share (and orphan its trampoline, which C++ holders
+// may keep alive). Safe to call multiple times.
+static inline void lpf2_port_release(mp_obj_t native_port)
+{
+    auto *p = (mp_obj_lpf2_port_t *)MP_OBJ_TO_PTR(native_port);
+    if (!p->shared)
+        return;
+    if (p->cpp_obj)
+        lpf2_reg_remove<Lpf2::Port>(p->cpp_obj);
+    if (p->is_trampoline)
+        static_cast<PortTrampoline *>(p->cpp_obj)->self = MP_OBJ_NULL;
+    delete p->shared;
+    p->shared = nullptr;
+    p->cpp_obj = nullptr;
 }
 
 extern "C" {
@@ -366,7 +388,7 @@ typedef struct _mp_obj_lpf2_virtual_port_expander_device_t
 {
     mp_obj_base_t base;
     Lpf2::Virtual::PortExpanderDevice *cpp_obj = nullptr;
-    bool owned = false;
+    std::shared_ptr<Lpf2::Virtual::Device> *shared = nullptr; // this wrapper's share; freed in __del__
     mp_obj_t port_refs[4]; // indexed by PortExpander::PortNum (A=0..D=3)
 } mp_obj_lpf2_virtual_port_expander_device_t;
 extern const mp_obj_type_t lpf2_virtual_port_expander_device_type;

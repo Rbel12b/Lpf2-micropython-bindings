@@ -21,5 +21,8 @@ class virtual_port_expander_device(_virtual_device):
         """Create an empty pretend expander."""
         ...
     def attachPort(self, port_num: int, port: _port) -> None:
-        """Use ``port`` as expander port ``port_num`` (0..3, see :mod:`lpf2.port_expander.port_num`)."""
+        """Use ``port`` as expander port ``port_num`` (0..3, see :mod:`lpf2.port_expander.port_num`).
+
+        The expander keeps ``port`` alive while it is attached.
+        """
         ...

@@ -76,15 +76,16 @@ DEFINE_EMU_PORT_METHOD(is_host_connected, (mp_obj_t self_in)
 },
 MP_DEFINE_CONST_FUN_OBJ_1);
 
-static Lpf2::Virtual::Device *lpf2_emulated_port_resolve_device(mp_obj_t device_in)
+// This wrapper's shared handle to the virtual device, or nullptr.
+static std::shared_ptr<Lpf2::Virtual::Device> *lpf2_emulated_port_resolve_device(mp_obj_t device_in)
 {
     mp_obj_t native = lpf2_cast_to_native_base(device_in, &lpf2_virtual_device_type);
     if (native != MP_OBJ_NULL)
-        return ((mp_obj_lpf2_virtual_device_t *)MP_OBJ_TO_PTR(native))->cpp_obj;
+        return ((mp_obj_lpf2_virtual_device_t *)MP_OBJ_TO_PTR(native))->shared;
 #if LPF2_HAS_PORT_EXPANDER
     native = lpf2_cast_to_native_base(device_in, &lpf2_virtual_port_expander_device_type);
     if (native != MP_OBJ_NULL)
-        return ((mp_obj_lpf2_virtual_port_expander_device_t *)MP_OBJ_TO_PTR(native))->cpp_obj;
+        return ((mp_obj_lpf2_virtual_port_expander_device_t *)MP_OBJ_TO_PTR(native))->shared;
 #endif
     return nullptr;
 }
@@ -92,11 +93,11 @@ static Lpf2::Virtual::Device *lpf2_emulated_port_resolve_device(mp_obj_t device_
 static mp_obj_t lpf2_emulated_port_attach_device(mp_obj_t self_in, mp_obj_t device_in)
 {
     auto self = (SELF_TYPE *)MP_OBJ_TO_PTR(self_in);
-    Lpf2::Virtual::Device *dev = lpf2_emulated_port_resolve_device(device_in);
-    if (!dev)
+    std::shared_ptr<Lpf2::Virtual::Device> *dev = lpf2_emulated_port_resolve_device(device_in);
+    if (!dev || !*dev)
         mp_raise_TypeError(MP_ERROR_TEXT("expected virtual device"));
     // Remove from auto-update registry: EmulatedPort::update() drives device->update() itself.
-    lpf2_reg_remove<Lpf2::Virtual::Device>(dev);
+    lpf2_reg_remove<Lpf2::Virtual::Device>(dev->get());
     self->cpp_obj->attachDevice(*dev);
     self->device_ref = device_in;
     return mp_const_none;
@@ -122,9 +123,9 @@ static mp_obj_t lpf2_emulated_port_detach_device(mp_obj_t self_in)
     if (!self->cpp_obj)
         return mp_const_none;
     if (self->device_ref != MP_OBJ_NULL) {
-        Lpf2::Virtual::Device *dev = lpf2_emulated_port_resolve_device(self->device_ref);
-        if (dev)
-            lpf2_reg_add<Lpf2::Virtual::Device>(dev);
+        std::shared_ptr<Lpf2::Virtual::Device> *dev = lpf2_emulated_port_resolve_device(self->device_ref);
+        if (dev && *dev)
+            lpf2_reg_add<Lpf2::Virtual::Device>(dev->get());
         self->device_ref = MP_OBJ_NULL;
     }
     self->cpp_obj->detachDevice();

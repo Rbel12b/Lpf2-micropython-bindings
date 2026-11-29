@@ -31,7 +31,7 @@ static mp_obj_t lpf2_virtual_device_make_new(const mp_obj_type_t *type,
     SELF_TYPE *o = (SELF_TYPE *)m_malloc_with_finaliser(sizeof(SELF_TYPE));
     o->base.type = type;
     o->cpp_obj = new VirtualDeviceTrampoline(MP_OBJ_FROM_PTR(o), *desc->cpp_obj);
-    o->owned = true;
+    o->shared = new std::shared_ptr<Lpf2::Virtual::Device>(o->cpp_obj);
     o->descriptor_ref = args[0];
     o->write_data_cb = MP_OBJ_NULL;
     lpf2_reg_add<Lpf2::Virtual::Device>(o->cpp_obj);
@@ -42,11 +42,14 @@ static mp_obj_t lpf2_virtual_device_make_new(const mp_obj_type_t *type,
 DEFINE_VDEV_METHOD(del, (mp_obj_t self_in)
 {
     auto self = GET_SELF();
-    LPF2_LOG_V("Deleting Virtual Device, owner: %s", self->owned ? "true" : "false");
-    if (self->owned && self->cpp_obj)
+    LPF2_LOG_V("Deleting Virtual Device, shared: %s", self->shared ? "true" : "false");
+    if (self->shared)
     {
         lpf2_reg_remove<Lpf2::Virtual::Device>(self->cpp_obj);
-        delete self->cpp_obj;
+        // Ports may keep the device alive: orphan the trampoline first.
+        static_cast<VirtualDeviceTrampoline *>(self->cpp_obj)->self = MP_OBJ_NULL;
+        delete self->shared;
+        self->shared = nullptr;
         self->cpp_obj = nullptr;
     }
     return mp_const_none;

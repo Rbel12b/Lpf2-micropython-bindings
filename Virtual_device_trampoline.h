@@ -9,6 +9,11 @@ extern "C" {
 class VirtualDeviceTrampoline : public Lpf2::Virtual::GenericDevice
 {
 public:
+    /**
+     * The Python object, or MP_OBJ_NULL once it has been finalised: C++
+     * holders (ports, HubEmulation, ...) share ownership and may keep this
+     * object alive longer; every override then no-ops.
+     */
     mp_obj_t self;
 
     VirtualDeviceTrampoline(mp_obj_t self_in, const Lpf2::DeviceDescriptor &desc)
@@ -16,12 +21,14 @@ public:
 
     void startPower(int8_t pw) override
     {
+        if (self == MP_OBJ_NULL) return; // Python object finalised
         mp_obj_t method = mp_load_attr(self, MP_QSTR_startPower);
         mp_call_function_1(method, mp_obj_new_int(pw));
     }
 
     void setAccTime(uint16_t accTime, Lpf2::AccelerationProfile accProfile = 1) override
     {
+        if (self == MP_OBJ_NULL) return; // Python object finalised
         mp_obj_t method = mp_load_attr(self, MP_QSTR_setAccTime);
         mp_obj_t args[2] = {
             mp_obj_new_int(accTime),
@@ -31,6 +38,7 @@ public:
 
     void setDecTime(uint16_t decTime, Lpf2::AccelerationProfile decProfile = 1) override
     {
+        if (self == MP_OBJ_NULL) return; // Python object finalised
         mp_obj_t method = mp_load_attr(self, MP_QSTR_setDecTime);
         mp_obj_t args[2] = {
             mp_obj_new_int(decTime),
@@ -40,6 +48,7 @@ public:
 
     void startSpeed(int8_t speed, uint8_t maxPower, uint8_t useProfile = 0) override
     {
+        if (self == MP_OBJ_NULL) return; // Python object finalised
         mp_obj_t method = mp_load_attr(self, MP_QSTR_startSpeed);
         mp_obj_t args[3] = {
             mp_obj_new_int(speed),
@@ -51,6 +60,7 @@ public:
     void startSpeedForTime(uint16_t time, int8_t speed, uint8_t maxPower,
                            Lpf2::BrakingStyle endState, uint8_t useProfile = 0) override
     {
+        if (self == MP_OBJ_NULL) return; // Python object finalised
         mp_obj_t method = mp_load_attr(self, MP_QSTR_startSpeedForTime);
         mp_obj_t args[5] = {
             mp_obj_new_int(time),
@@ -64,6 +74,7 @@ public:
     void startSpeedForDegrees(uint32_t degrees, int8_t speed, uint8_t maxPower,
                               Lpf2::BrakingStyle endState, uint8_t useProfile = 0) override
     {
+        if (self == MP_OBJ_NULL) return; // Python object finalised
         mp_obj_t method = mp_load_attr(self, MP_QSTR_startSpeedForDegrees);
         mp_obj_t args[5] = {
             mp_obj_new_int_from_uint(degrees),
@@ -77,6 +88,7 @@ public:
     void gotoAbsPosition(int32_t absPos, uint8_t speed, uint8_t maxPower,
                          Lpf2::BrakingStyle endState, uint8_t useProfile = 0) override
     {
+        if (self == MP_OBJ_NULL) return; // Python object finalised
         mp_obj_t method = mp_load_attr(self, MP_QSTR_gotoAbsPosition);
         mp_obj_t args[5] = {
             mp_obj_new_int(absPos),
@@ -89,12 +101,14 @@ public:
 
     void presetEncoder(int32_t pos) override
     {
+        if (self == MP_OBJ_NULL) return; // Python object finalised
         mp_obj_t method = mp_load_attr(self, MP_QSTR_presetEncoder);
         mp_call_function_1(method, mp_obj_new_int(pos));
     }
 
     int writeData(uint8_t mode, const std::vector<uint8_t> &data) override
     {
+        if (self == MP_OBJ_NULL) return 1; // Python object finalised
         mp_obj_t method = mp_load_attr(self, MP_QSTR_writeData);
         mp_obj_t args[2] = {
             mp_obj_new_int(mode),
@@ -105,6 +119,7 @@ public:
 
     int setMode(uint8_t mode, float delta = 1.0f) override
     {
+        if (self == MP_OBJ_NULL) return 1; // Python object finalised
         mp_obj_t method = mp_load_attr(self, MP_QSTR_setMode);
         mp_obj_t ret = mp_call_function_2(method, mp_obj_new_int(mode), mp_obj_new_float(delta));
         return mp_obj_get_int(ret);
@@ -112,6 +127,7 @@ public:
 
     int setModeCombo(uint8_t idx, const std::vector<float>& deltas = {}) override
     {
+        if (self == MP_OBJ_NULL) return 1; // Python object finalised
         mp_obj_t method = mp_load_attr(self, MP_QSTR_setModeCombo);
         mp_obj_t tup = mp_obj_new_tuple(deltas.size(), nullptr);
         mp_obj_tuple_t *t = (mp_obj_tuple_t*)MP_OBJ_TO_PTR(tup);

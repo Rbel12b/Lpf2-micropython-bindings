@@ -3,6 +3,13 @@
 You don't create these yourself: ask the port with
 ``hub.ports.A.device()`` and you get the right one for whatever is
 plugged in, with functions that fit that device.
+
+Each object follows its port. While the device is unplugged, the object
+quietly does nothing (commands are ignored, readings return ``0``)
+instead of raising an error. Plug the same kind of device back in and
+the same object works again. If a different kind of device is plugged
+in, the old object stays quiet for good; ask the port again with
+``device()``.
 """
 
 from __future__ import annotations
@@ -250,7 +257,10 @@ class port_expander:
     def getPort(self, port_num: int) -> _port:
         """One of the expander's four ports, numbered 0..3 (see :mod:`lpf2.port_expander.port_num`).
 
-        It works just like ``hub.ports.A``.
+        It works just like ``hub.ports.A``. While the expander is unplugged the
+        port shows no device and its device objects do nothing; plug the
+        expander back in and they work again. The port object stays safe to
+        use even after the expander is replaced by another kind of device.
         """
         ...
     def getDeviceType(self) -> int:

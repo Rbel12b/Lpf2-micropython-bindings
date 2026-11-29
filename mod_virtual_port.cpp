@@ -18,7 +18,8 @@ static mp_obj_t lpf2_virtual_port_make_new(const mp_obj_type_t *type,
     o->base.type = type;
 
     o->cpp_obj = new Lpf2::Virtual::Port();
-    o->owned = true;
+    o->shared = new std::shared_ptr<Lpf2::Port>(o->cpp_obj);
+    o->is_trampoline = false;
     o->device_ref = MP_OBJ_NULL;
     lpf2_reg_add<Lpf2::Port>(o->cpp_obj);
 
@@ -28,13 +29,8 @@ static mp_obj_t lpf2_virtual_port_make_new(const mp_obj_type_t *type,
 DEFINE_VPORT_METHOD(del, (mp_obj_t self_in)
 {
     auto self = GET_SELF();
-    LPF2_LOG_V("Deleting Virtual Port, owner: %s", self->owned ? "true" : "false");
-    if (self->owned && self->cpp_obj)
-    {
-        lpf2_reg_remove<Lpf2::Port>(self->cpp_obj);
-        delete self->cpp_obj;
-        self->cpp_obj = nullptr;
-    }
+    LPF2_LOG_V("Deleting Virtual Port, shared: %s", self->shared ? "true" : "false");
+    lpf2_port_release(MP_OBJ_FROM_PTR(self));
     return mp_const_none;
 },
 MP_DEFINE_CONST_FUN_OBJ_1);
@@ -42,12 +38,21 @@ MP_DEFINE_CONST_FUN_OBJ_1);
 DEFINE_VPORT_METHOD(attach_device, (mp_obj_t self_in, mp_obj_t device_in)
 {
     auto self = GET_SELF();
+    // virtual.device or a virtual port expander: both wrappers hold a
+    // shared_ptr<Virtual::Device>.
+    std::shared_ptr<Lpf2::Virtual::Device> *shared = nullptr;
     mp_obj_t native_device = lpf2_cast_to_native_base(device_in, &lpf2_virtual_device_type);
-    if (native_device == MP_OBJ_NULL) {
-        mp_raise_TypeError(MP_ERROR_TEXT("expected virtual_device"));
-    }
-    mp_obj_lpf2_virtual_device_t *device = (mp_obj_lpf2_virtual_device_t *)MP_OBJ_TO_PTR(native_device);
-    self->cpp_obj->attachDevice(device->cpp_obj);
+    if (native_device != MP_OBJ_NULL)
+        shared = ((mp_obj_lpf2_virtual_device_t *)MP_OBJ_TO_PTR(native_device))->shared;
+#if LPF2_HAS_PORT_EXPANDER
+    else if ((native_device = lpf2_cast_to_native_base(device_in, &lpf2_virtual_port_expander_device_type)) != MP_OBJ_NULL)
+        shared = ((mp_obj_lpf2_virtual_port_expander_device_t *)MP_OBJ_TO_PTR(native_device))->shared;
+#endif
+    else
+        mp_raise_TypeError(MP_ERROR_TEXT("expected virtual device"));
+    if (!shared || !*shared)
+        mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("device not available"));
+    self->cpp_obj->attachDevice(*shared);
     self->device_ref = device_in;
     return mp_const_none;
 },

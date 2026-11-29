@@ -251,6 +251,13 @@ class port:
         :class:`~lpf2.devices.encoder_motor` or a
         :class:`~lpf2.devices.color_sensor` — each with its own handy
         functions.
+
+        The object follows the port: while the device is unplugged it
+        quietly does nothing (no error: commands are ignored, readings
+        return ``0``), and when you plug the same kind of device back in it
+        works again — no need to call ``device()`` again. Only if you plug
+        in a different kind of device does it stop for good; then call
+        ``device()`` to get the new one.
         """
         ...
     def writeData(self, mode: int, buf: bytes) -> int:
@@ -458,6 +465,11 @@ class hub:
 
         Port numbers depend on the hub type — see :mod:`lpf2.port_num`, e.g.
         ``lpf2.port_num.poweredup.A``. The port works like ``hub.ports.A``.
+
+        Keep the port as long as you like. If the Bluetooth link drops, the
+        port shows no device and its device objects do nothing; when the
+        other hub reconnects with the same devices, the same objects work
+        again. After this ``hub`` object is gone the port does nothing.
         """
         ...
     def setPortMode(self, port_num: int, mode: int, delta: int, notify: bool = True) -> int:
@@ -517,6 +529,7 @@ class hub_emulation:
     def attachPort(self, port_num: int, p: port) -> None:
         """Let the app use port ``p`` as port number ``port_num`` (0 = A, 1 = B, …).
 
-        Keep ``p`` in a variable for as long as the emulation runs.
+        The emulation keeps ``p`` alive for as long as it runs; you don't
+        need your own reference.
         """
         ...

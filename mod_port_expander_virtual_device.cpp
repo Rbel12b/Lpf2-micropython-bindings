@@ -19,7 +19,7 @@ static mp_obj_t lpf2_virtual_port_expander_device_make_new(const mp_obj_type_t *
     SELF_TYPE *o = (SELF_TYPE *)m_malloc_with_finaliser(sizeof(SELF_TYPE));
     o->base.type = type;
     o->cpp_obj = new Lpf2::Virtual::PortExpanderDevice();
-    o->owned = true;
+    o->shared = new std::shared_ptr<Lpf2::Virtual::Device>(o->cpp_obj);
     for (int i = 0; i < 4; ++i)
         o->port_refs[i] = MP_OBJ_NULL;
     lpf2_reg_add<Lpf2::Virtual::Device>(o->cpp_obj);
@@ -30,11 +30,12 @@ static mp_obj_t lpf2_virtual_port_expander_device_make_new(const mp_obj_type_t *
 DEFINE_VPED_METHOD(del, (mp_obj_t self_in)
 {
     auto self = GET_SELF();
-    LPF2_LOG_V("Deleting Virtual PortExpanderDevice, owner: %s", self->owned ? "true" : "false");
-    if (self->owned && self->cpp_obj)
+    LPF2_LOG_V("Deleting Virtual PortExpanderDevice, shared: %s", self->shared ? "true" : "false");
+    if (self->shared)
     {
         lpf2_reg_remove<Lpf2::Virtual::Device>(self->cpp_obj);
-        delete self->cpp_obj;
+        delete self->shared; // an EmulatedPort may still share it
+        self->shared = nullptr;
         self->cpp_obj = nullptr;
     }
     return mp_const_none;
@@ -54,8 +55,9 @@ DEFINE_VPED_METHOD(attach_port, (mp_obj_t self_in, mp_obj_t port_num_in, mp_obj_
     if (native_port == MP_OBJ_NULL)
         mp_raise_TypeError(MP_ERROR_TEXT("expected lpf2.port"));
 
-    mp_obj_lpf2_port_t *port_obj = (mp_obj_lpf2_port_t *)MP_OBJ_TO_PTR(native_port);
-    self->cpp_obj->attachPort((Lpf2::PortExpander::PortNum)num, port_obj->cpp_obj);
+    if (!((mp_obj_lpf2_port_t *)MP_OBJ_TO_PTR(native_port))->cpp_obj)
+        mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("port not available"));
+    self->cpp_obj->attachPort((Lpf2::PortExpander::PortNum)num, lpf2_port_shared(native_port));
     self->port_refs[num] = port_in;
     return mp_const_none;
 },
