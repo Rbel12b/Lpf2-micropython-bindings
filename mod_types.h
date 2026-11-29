@@ -273,47 +273,59 @@ typedef struct {
     // (Lpf2::Device::_exists() false), and work again on re-plug.
     std::shared_ptr<Lpf2::Device> *device;
     mp_obj_t port_ref;
+    // Typed handle from port.device(cls): never retired, may hold no
+    // device; follows the port to whatever device of its kind is plugged
+    // in (see lpf2_device_follow). false for plain port.device() wrappers.
+    bool follow;
 } mp_obj_lpf2_basic_motor_t;
 typedef struct {
     mp_obj_base_t base;
     std::shared_ptr<Lpf2::Device> *device;
     mp_obj_t port_ref;
+    bool follow;
 } mp_obj_lpf2_encoder_motor_t;
 typedef struct {
     mp_obj_base_t base;
     std::shared_ptr<Lpf2::Device> *device;
     mp_obj_t port_ref;
+    bool follow;
 } mp_obj_lpf2_color_sensor_t;
 typedef struct {
     mp_obj_base_t base;
     std::shared_ptr<Lpf2::Device> *device;
     mp_obj_t port_ref;
+    bool follow;
 } mp_obj_lpf2_distance_sensor_t;
 typedef struct {
     mp_obj_base_t base;
     std::shared_ptr<Lpf2::Device> *device;
     mp_obj_t port_ref;
+    bool follow;
 } mp_obj_lpf2_color_distance_sensor_t;
 typedef struct {
     mp_obj_base_t base;
     std::shared_ptr<Lpf2::Device> *device;
     mp_obj_t port_ref;
+    bool follow;
 } mp_obj_lpf2_hub_led_t;
 typedef struct {
     mp_obj_base_t base;
     std::shared_ptr<Lpf2::Device> *device;
     mp_obj_t port_ref;
+    bool follow;
 } mp_obj_lpf2_accelerometer_t;
 typedef struct {
     mp_obj_base_t base;
     std::shared_ptr<Lpf2::Device> *device;
     mp_obj_t port_ref;
+    bool follow;
 } mp_obj_lpf2_gyroscope_t;
 #if LPF2_HAS_PORT_EXPANDER
 typedef struct {
     mp_obj_base_t base;
     std::shared_ptr<Lpf2::Device> *device;
     mp_obj_t port_ref;
+    bool follow;
 } mp_obj_lpf2_port_expander_dev_t;
 #endif
 extern const mp_obj_type_t lpf2_basic_motor_type;
@@ -330,16 +342,38 @@ extern const mp_obj_type_t lpf2_port_expander_type;
 
 } // extern "C"
 
-// Resolve the typed device pointer from a device wrapper. The device may
-// be unplugged or replaced on its port; it is still a valid object and its
-// members fail silently, so no check is done here.
+// Typed handle (`follow`): when it holds no device, or its device was
+// dropped for good because another kind was plugged in, take the port's
+// current device if it is of kind Cpp. A device that is merely unplugged is
+// kept: the port re-attaches the same object on re-plug.
+template <typename Cpp, typename Wrapper>
+static inline void lpf2_device_follow(Wrapper *self)
+{
+    if (!self->follow || !self->device || self->port_ref == MP_OBJ_NULL)
+        return;
+    std::shared_ptr<Lpf2::Device> &cur = *self->device;
+    if (cur && !cur->_removed())
+        return;
+    auto *port = (mp_obj_lpf2_port_t *)MP_OBJ_TO_PTR(self->port_ref);
+    if (!port->cpp_obj)
+        return;
+    std::shared_ptr<Lpf2::Device> dev = port->cpp_obj->device();
+    if (dev && dev->hasCapability(Cpp::CAP))
+        cur = std::move(dev);
+}
+
+// Resolve the typed device pointer from a device wrapper, or nullptr when
+// there is none (a typed handle before its kind of device was plugged in).
+// The device may be unplugged or replaced on its port; it is still a valid
+// object and its members fail silently, so no check is done here. Callers
+// treat nullptr the same way: no-op, readings 0.
 template <typename Cpp, typename Wrapper>
 static inline Cpp *lpf2_device_get_cpp(mp_obj_t self_in)
 {
     auto *self = (Wrapper *)MP_OBJ_TO_PTR(self_in);
-    if (!self->device || !*self->device) {
-        mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("device not available"));
-    }
+    lpf2_device_follow<Cpp>(self);
+    if (!self->device || !*self->device)
+        return nullptr;
     return static_cast<Cpp *>(self->device->get());
 }
 
@@ -409,7 +443,7 @@ LPF2_MOD_EXTERN(battery);
 
 LPF2_DEFINE_PORT_METHOD_OBJ_EXTERN(update);
 LPF2_DEFINE_PORT_METHOD_OBJ_EXTERN(init);
-LPF2_DEFINE_PORT_METHOD_OBJ_EXTERN(device);
+LPF2_DEFINE_PORT_METHOD_VAR_OBJ_EXTERN(device);
 LPF2_DEFINE_PORT_METHOD_OBJ_EXTERN(write_data);
 LPF2_DEFINE_PORT_METHOD_OBJ_EXTERN(start_power);
 LPF2_DEFINE_PORT_METHOD_OBJ_EXTERN(set_acc_time);

@@ -19,7 +19,62 @@ static mp_obj_t lpf2_make_device_wrapper(mp_obj_t port_obj_in,
     o->base.type = type;
     o->device = new std::shared_ptr<Lpf2::Device>(dev);
     o->port_ref = port_obj_in;
+    o->follow = false;
     return MP_OBJ_FROM_PTR(o);
+}
+
+// Typed handle for port.device(cls): always a `cls` object, whatever is
+// plugged in. Holds the port's device when it is of kind Cpp, else nothing;
+// it picks up the right kind of device whenever one is plugged in later
+// and quietly does nothing (readings 0) until then.
+template <typename Wrapper, typename Cpp>
+static mp_obj_t lpf2_make_typed_handle(mp_obj_t port_obj_in,
+                                       Lpf2::Port *port,
+                                       const mp_obj_type_t *type)
+{
+    std::shared_ptr<Lpf2::Device> dev = port->device();
+    if (dev && !dev->hasCapability(Cpp::CAP))
+        dev = nullptr;
+    auto *o = (Wrapper *)m_malloc_with_finaliser(sizeof(Wrapper));
+    o->base.type = type;
+    o->device = new std::shared_ptr<Lpf2::Device>(dev);
+    o->port_ref = port_obj_in;
+    o->follow = true;
+    return MP_OBJ_FROM_PTR(o);
+}
+
+static mp_obj_t lpf2_port_make_typed_device_obj(mp_obj_t port_obj_in, Lpf2::Port *port, mp_obj_t cls)
+{
+    if (cls == MP_OBJ_FROM_PTR(&lpf2_encoder_motor_type))
+        return lpf2_make_typed_handle<mp_obj_lpf2_encoder_motor_t, Lpf2::Devices::EncoderMotor>(
+            port_obj_in, port, &lpf2_encoder_motor_type);
+    if (cls == MP_OBJ_FROM_PTR(&lpf2_basic_motor_type))
+        return lpf2_make_typed_handle<mp_obj_lpf2_basic_motor_t, Lpf2::Devices::BasicMotor>(
+            port_obj_in, port, &lpf2_basic_motor_type);
+    if (cls == MP_OBJ_FROM_PTR(&lpf2_color_distance_sensor_type))
+        return lpf2_make_typed_handle<mp_obj_lpf2_color_distance_sensor_t, Lpf2::Devices::ColorDistanceSensor>(
+            port_obj_in, port, &lpf2_color_distance_sensor_type);
+    if (cls == MP_OBJ_FROM_PTR(&lpf2_color_sensor_type))
+        return lpf2_make_typed_handle<mp_obj_lpf2_color_sensor_t, Lpf2::Devices::TechnicColorSensor>(
+            port_obj_in, port, &lpf2_color_sensor_type);
+    if (cls == MP_OBJ_FROM_PTR(&lpf2_distance_sensor_type))
+        return lpf2_make_typed_handle<mp_obj_lpf2_distance_sensor_t, Lpf2::Devices::TechnicDistanceSensor>(
+            port_obj_in, port, &lpf2_distance_sensor_type);
+    if (cls == MP_OBJ_FROM_PTR(&lpf2_hub_led_type))
+        return lpf2_make_typed_handle<mp_obj_lpf2_hub_led_t, Lpf2::Devices::HubLED>(
+            port_obj_in, port, &lpf2_hub_led_type);
+    if (cls == MP_OBJ_FROM_PTR(&lpf2_accelerometer_type))
+        return lpf2_make_typed_handle<mp_obj_lpf2_accelerometer_t, Lpf2::Devices::HubAccelerometer>(
+            port_obj_in, port, &lpf2_accelerometer_type);
+    if (cls == MP_OBJ_FROM_PTR(&lpf2_gyroscope_type))
+        return lpf2_make_typed_handle<mp_obj_lpf2_gyroscope_t, Lpf2::Devices::HubGyroscope>(
+            port_obj_in, port, &lpf2_gyroscope_type);
+#if LPF2_HAS_PORT_EXPANDER
+    if (cls == MP_OBJ_FROM_PTR(&lpf2_port_expander_type))
+        return lpf2_make_typed_handle<mp_obj_lpf2_port_expander_dev_t, Lpf2::Devices::PortExpander>(
+            port_obj_in, port, &lpf2_port_expander_type);
+#endif
+    mp_raise_TypeError(MP_ERROR_TEXT("device(): expected a class from lpf2.devices"));
 }
 
 static mp_obj_t lpf2_port_make_device_obj(mp_obj_t port_obj_in, Lpf2::Port *port)
@@ -97,11 +152,15 @@ DEFINE_PORT_METHOD(init, (mp_obj_t self_in)
 },
 MP_DEFINE_CONST_FUN_OBJ_1);
 
-DEFINE_PORT_METHOD(device, (mp_obj_t self_in)
+// device() -> current device (or None); device(cls) -> typed handle.
+DEFINE_PORT_METHOD_VAR_BETWEEN(device,
 {
-    return lpf2_port_make_device_obj(self_in, GET_SELF_CPP());
+    mp_obj_t self_in = args[0];
+    if (n_args < 2 || args[1] == mp_const_none)
+        return lpf2_port_make_device_obj(self_in, GET_SELF_CPP());
+    return lpf2_port_make_typed_device_obj(self_in, GET_SELF_CPP(), args[1]);
 },
-MP_DEFINE_CONST_FUN_OBJ_1);
+1, 2);
 
 DEFINE_PORT_METHOD(write_data, (mp_obj_t self_in,
                                            mp_obj_t mode_in,

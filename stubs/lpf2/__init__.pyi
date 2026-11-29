@@ -9,7 +9,7 @@ and :mod:`~lpf2.device_type`.
 """
 
 from __future__ import annotations
-from typing import Optional, Sequence, Union
+from typing import Optional, Sequence, Type, TypeVar, Union, overload
 from lpf2 import port_num as port_num
 from lpf2 import hub_type as hub_type
 from lpf2 import hub_property as hub_property
@@ -22,6 +22,8 @@ from lpf2 import local as local
 from lpf2 import virtual as virtual
 from lpf2 import devices as devices
 from lpf2 import port_expander as port_expander
+
+_D = TypeVar("_D")
 from typing import Callable
 
 class battery:
@@ -234,11 +236,13 @@ class port:
     def isDisabled(self) -> bool:
         """``True`` while the port is switched off with :meth:`disable`."""
         ...
+    @overload
     def device(self) -> Union[
         devices.basic_motor,
         devices.encoder_motor,
         devices.color_sensor,
         devices.distance_sensor,
+        devices.color_distance_sensor,
         devices.port_expander,
         devices.hub_led,
         devices.accelerometer,
@@ -258,6 +262,21 @@ class port:
         works again — no need to call ``device()`` again. Only if you plug
         in a different kind of device does it stop for good; then call
         ``device()`` to get the new one.
+
+        Pass a class to get a handle that never stops: see the other form.
+        """
+        ...
+    @overload
+    def device(self, cls: Type[_D]) -> _D:
+        """A handle for a ``cls`` device on this port, whatever is plugged in right now.
+
+        ``cls`` is a class from :mod:`lpf2.devices`, e.g.
+        ``port.device(devices.encoder_motor)``. You always get a ``cls``
+        object, never ``None``. It works while a device of that kind is
+        plugged in and quietly does nothing otherwise (commands are
+        ignored, readings return ``0``): nothing plugged in, unplugged, or
+        a different kind of device. Plug in the right kind — even after
+        something else was there — and the same handle works again.
         """
         ...
     def writeData(self, mode: int, buf: bytes) -> int:

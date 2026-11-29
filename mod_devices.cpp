@@ -21,20 +21,23 @@ DEVICE_DEL(basic_motor, SELF_TYPE);
 
 static mp_obj_t lpf2_basic_motor_start_power(mp_obj_t self_in, mp_obj_t pw)
 {
-    GET_BM_CPP(self_in)->startPower((int8_t)mp_obj_get_int(pw));
+    if (auto *dev = GET_BM_CPP(self_in))
+        dev->startPower((int8_t)mp_obj_get_int(pw));
     return mp_const_none;
 }
 static MP_DEFINE_CONST_FUN_OBJ_2(lpf2_basic_motor_start_power_obj, lpf2_basic_motor_start_power);
 
 static mp_obj_t lpf2_basic_motor_get_device_type(mp_obj_t self_in)
 {
-    return mp_obj_new_int((int)GET_BM_CPP(self_in)->getDeviceType());
+    auto *dev = GET_BM_CPP(self_in);
+    return mp_obj_new_int(dev ? (int)dev->getDeviceType() : 0);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_basic_motor_get_device_type_obj, lpf2_basic_motor_get_device_type);
 
 static mp_obj_t lpf2_basic_motor_name(mp_obj_t self_in)
 {
-    const char *n = GET_BM_CPP(self_in)->name();
+    auto *dev = GET_BM_CPP(self_in);
+    const char *n = dev ? dev->name() : "";
     return mp_obj_new_str(n, strlen(n));
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_basic_motor_name_obj, lpf2_basic_motor_name);
@@ -68,23 +71,26 @@ DEVICE_DEL(encoder_motor, SELF_TYPE);
 
 static mp_obj_t lpf2_encoder_motor_start_power(mp_obj_t self_in, mp_obj_t pw)
 {
-    GET_EM_CPP(self_in)->startPower((int8_t)mp_obj_get_int(pw));
+    if (auto *dev = GET_EM_CPP(self_in))
+        dev->startPower((int8_t)mp_obj_get_int(pw));
     return mp_const_none;
 }
 static MP_DEFINE_CONST_FUN_OBJ_2(lpf2_encoder_motor_start_power_obj, lpf2_encoder_motor_start_power);
 
 static mp_obj_t lpf2_encoder_motor_set_acc_time(mp_obj_t self_in, mp_obj_t time, mp_obj_t profile)
 {
-    GET_EM_CPP(self_in)->setAccTime((uint16_t)mp_obj_get_uint(time),
-                                    (Lpf2::AccelerationProfile)mp_obj_get_uint(profile));
+    if (auto *dev = GET_EM_CPP(self_in))
+        dev->setAccTime((uint16_t)mp_obj_get_uint(time),
+                                        (Lpf2::AccelerationProfile)mp_obj_get_uint(profile));
     return mp_const_none;
 }
 static MP_DEFINE_CONST_FUN_OBJ_3(lpf2_encoder_motor_set_acc_time_obj, lpf2_encoder_motor_set_acc_time);
 
 static mp_obj_t lpf2_encoder_motor_set_dec_time(mp_obj_t self_in, mp_obj_t time, mp_obj_t profile)
 {
-    GET_EM_CPP(self_in)->setDecTime((uint16_t)mp_obj_get_uint(time),
-                                    (Lpf2::AccelerationProfile)mp_obj_get_uint(profile));
+    if (auto *dev = GET_EM_CPP(self_in))
+        dev->setDecTime((uint16_t)mp_obj_get_uint(time),
+                                        (Lpf2::AccelerationProfile)mp_obj_get_uint(profile));
     return mp_const_none;
 }
 static MP_DEFINE_CONST_FUN_OBJ_3(lpf2_encoder_motor_set_dec_time_obj, lpf2_encoder_motor_set_dec_time);
@@ -94,7 +100,8 @@ static mp_obj_t lpf2_encoder_motor_start_speed(size_t n_args, const mp_obj_t *ar
     int8_t  speed      = n_args > 1 ? (int8_t)mp_obj_get_int(args[1]) : 100;
     uint8_t maxPower   = n_args > 2 ? (uint8_t)mp_obj_get_uint(args[2]) : 100;
     uint8_t useProfile = n_args > 3 ? (uint8_t)mp_obj_get_uint(args[3]) : 0;
-    GET_EM_CPP(args[0])->startSpeed(speed, maxPower, useProfile);
+    if (auto *dev = GET_EM_CPP(args[0]))
+        dev->startSpeed(speed, maxPower, useProfile);
     return mp_const_none;
 }
 MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(lpf2_encoder_motor_start_speed_obj, 1, 4, lpf2_encoder_motor_start_speed);
@@ -106,7 +113,8 @@ static mp_obj_t lpf2_encoder_motor_start_speed_for_time(size_t n_args, const mp_
     uint8_t  maxPower  = n_args > 3 ? (uint8_t)mp_obj_get_uint(args[3]) : 100;
     Lpf2::BrakingStyle endState = n_args > 4 ? (Lpf2::BrakingStyle)mp_obj_get_uint(args[4]) : Lpf2::BrakingStyle::FLOAT;
     uint8_t  useProfile = n_args > 5 ? (uint8_t)mp_obj_get_uint(args[5]) : 0;
-    GET_EM_CPP(args[0])->startSpeedForTime(time, speed, maxPower, endState, useProfile);
+    if (auto *dev = GET_EM_CPP(args[0]))
+        dev->startSpeedForTime(time, speed, maxPower, endState, useProfile);
     return mp_const_none;
 }
 MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(lpf2_encoder_motor_start_speed_for_time_obj, 2, 6, lpf2_encoder_motor_start_speed_for_time);
@@ -118,7 +126,8 @@ static mp_obj_t lpf2_encoder_motor_start_speed_for_degrees(size_t n_args, const 
     uint8_t  maxPower  = n_args > 3 ? (uint8_t)mp_obj_get_uint(args[3]) : 100;
     Lpf2::BrakingStyle endState = n_args > 4 ? (Lpf2::BrakingStyle)mp_obj_get_uint(args[4]) : Lpf2::BrakingStyle::FLOAT;
     uint8_t  useProfile = n_args > 5 ? (uint8_t)mp_obj_get_uint(args[5]) : 0;
-    GET_EM_CPP(args[0])->startSpeedForDegrees(degrees, speed, maxPower, endState, useProfile);
+    if (auto *dev = GET_EM_CPP(args[0]))
+        dev->startSpeedForDegrees(degrees, speed, maxPower, endState, useProfile);
     return mp_const_none;
 }
 MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(lpf2_encoder_motor_start_speed_for_degrees_obj, 2, 6, lpf2_encoder_motor_start_speed_for_degrees);
@@ -130,27 +139,31 @@ static mp_obj_t lpf2_encoder_motor_goto_abs_pos(size_t n_args, const mp_obj_t *a
     uint8_t  maxPower  = n_args > 3 ? (uint8_t)mp_obj_get_uint(args[3]) : 100;
     Lpf2::BrakingStyle endState = n_args > 4 ? (Lpf2::BrakingStyle)mp_obj_get_uint(args[4]) : Lpf2::BrakingStyle::FLOAT;
     uint8_t  useProfile = n_args > 5 ? (uint8_t)mp_obj_get_uint(args[5]) : 0;
-    GET_EM_CPP(args[0])->gotoAbsPosition(absPos, speed, maxPower, endState, useProfile);
+    if (auto *dev = GET_EM_CPP(args[0]))
+        dev->gotoAbsPosition(absPos, speed, maxPower, endState, useProfile);
     return mp_const_none;
 }
 MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(lpf2_encoder_motor_goto_abs_pos_obj, 2, 6, lpf2_encoder_motor_goto_abs_pos);
 
 static mp_obj_t lpf2_encoder_motor_preset_encoder(mp_obj_t self_in, mp_obj_t pos)
 {
-    GET_EM_CPP(self_in)->presetEncoder((int32_t)mp_obj_get_ll(pos));
+    if (auto *dev = GET_EM_CPP(self_in))
+        dev->presetEncoder((int32_t)mp_obj_get_ll(pos));
     return mp_const_none;
 }
 static MP_DEFINE_CONST_FUN_OBJ_2(lpf2_encoder_motor_preset_encoder_obj, lpf2_encoder_motor_preset_encoder);
 
 static mp_obj_t lpf2_encoder_motor_get_device_type(mp_obj_t self_in)
 {
-    return mp_obj_new_int((int)GET_EM_CPP(self_in)->getDeviceType());
+    auto *dev = GET_EM_CPP(self_in);
+    return mp_obj_new_int(dev ? (int)dev->getDeviceType() : 0);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_encoder_motor_get_device_type_obj, lpf2_encoder_motor_get_device_type);
 
 static mp_obj_t lpf2_encoder_motor_name(mp_obj_t self_in)
 {
-    const char *n = GET_EM_CPP(self_in)->name();
+    auto *dev = GET_EM_CPP(self_in);
+    const char *n = dev ? dev->name() : "";
     return mp_obj_new_str(n, strlen(n));
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_encoder_motor_name_obj, lpf2_encoder_motor_name);
@@ -191,26 +204,30 @@ DEVICE_DEL(color_sensor, SELF_TYPE);
 
 static mp_obj_t lpf2_color_sensor_get_color_idx(mp_obj_t self_in)
 {
-    return mp_obj_new_int((int)GET_CS_CPP(self_in)->getColorIdx());
+    auto *dev = GET_CS_CPP(self_in);
+    return mp_obj_new_int(dev ? (int)dev->getColorIdx() : 0);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_color_sensor_get_color_idx_obj, lpf2_color_sensor_get_color_idx);
 
 static mp_obj_t lpf2_color_sensor_get_reflectivity(mp_obj_t self_in)
 {
-    return mp_obj_new_float(GET_CS_CPP(self_in)->getReflectivity());
+    auto *dev = GET_CS_CPP(self_in);
+    return mp_obj_new_float(dev ? dev->getReflectivity() : 0);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_color_sensor_get_reflectivity_obj, lpf2_color_sensor_get_reflectivity);
 
 static mp_obj_t lpf2_color_sensor_get_ambient_light(mp_obj_t self_in)
 {
-    return mp_obj_new_float(GET_CS_CPP(self_in)->getAmbientLight());
+    auto *dev = GET_CS_CPP(self_in);
+    return mp_obj_new_float(dev ? dev->getAmbientLight() : 0);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_color_sensor_get_ambient_light_obj, lpf2_color_sensor_get_ambient_light);
 
 static mp_obj_t lpf2_color_sensor_get_rgb(mp_obj_t self_in)
 {
-    uint16_t r, g, b;
-    GET_CS_CPP(self_in)->getRGB(r, g, b);
+    uint16_t r = 0, g = 0, b = 0;
+    if (auto *dev = GET_CS_CPP(self_in))
+        dev->getRGB(r, g, b);
     mp_obj_t tup = mp_obj_new_tuple(3, nullptr);
     mp_obj_tuple_t *t = (mp_obj_tuple_t *)MP_OBJ_TO_PTR(tup);
     t->items[0] = mp_obj_new_int(r);
@@ -222,8 +239,9 @@ static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_color_sensor_get_rgb_obj, lpf2_color_senso
 
 static mp_obj_t lpf2_color_sensor_get_hsv(mp_obj_t self_in)
 {
-    uint16_t h, s, v;
-    GET_CS_CPP(self_in)->getHSV(h, s, v);
+    uint16_t h = 0, s = 0, v = 0;
+    if (auto *dev = GET_CS_CPP(self_in))
+        dev->getHSV(h, s, v);
     mp_obj_t tup = mp_obj_new_tuple(3, nullptr);
     mp_obj_tuple_t *t = (mp_obj_tuple_t *)MP_OBJ_TO_PTR(tup);
     t->items[0] = mp_obj_new_int(h);
@@ -235,10 +253,11 @@ static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_color_sensor_get_hsv_obj, lpf2_color_senso
 
 static mp_obj_t lpf2_color_sensor_set_light(size_t n_args, const mp_obj_t *args)
 {
-    GET_CS_CPP(args[0])->setLight(
-        (uint8_t)mp_obj_get_uint(args[1]),
-        (uint8_t)mp_obj_get_uint(args[2]),
-        (uint8_t)mp_obj_get_uint(args[3]));
+    if (auto *dev = GET_CS_CPP(args[0]))
+        dev->setLight(
+            (uint8_t)mp_obj_get_uint(args[1]),
+            (uint8_t)mp_obj_get_uint(args[2]),
+            (uint8_t)mp_obj_get_uint(args[3]));
     return mp_const_none;
 }
 MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(lpf2_color_sensor_set_light_obj, 4, 4, lpf2_color_sensor_set_light);
@@ -247,20 +266,23 @@ static mp_obj_t lpf2_color_sensor_set_mode(size_t n_args, const mp_obj_t *args)
 {
     uint8_t modeNum = (uint8_t)mp_obj_get_uint(args[1]);
     float   delta   = n_args > 2 ? mp_obj_get_float(args[2]) : 1.0f;
-    GET_CS_CPP(args[0])->setMode(modeNum, delta);
+    if (auto *dev = GET_CS_CPP(args[0]))
+        dev->setMode(modeNum, delta);
     return mp_const_none;
 }
 MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(lpf2_color_sensor_set_mode_obj, 2, 3, lpf2_color_sensor_set_mode);
 
 static mp_obj_t lpf2_color_sensor_get_device_type(mp_obj_t self_in)
 {
-    return mp_obj_new_int((int)GET_CS_CPP(self_in)->getDeviceType());
+    auto *dev = GET_CS_CPP(self_in);
+    return mp_obj_new_int(dev ? (int)dev->getDeviceType() : 0);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_color_sensor_get_device_type_obj, lpf2_color_sensor_get_device_type);
 
 static mp_obj_t lpf2_color_sensor_name(mp_obj_t self_in)
 {
-    const char *n = GET_CS_CPP(self_in)->name();
+    auto *dev = GET_CS_CPP(self_in);
+    const char *n = dev ? dev->name() : "";
     return mp_obj_new_str(n, strlen(n));
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_color_sensor_name_obj, lpf2_color_sensor_name);
@@ -306,18 +328,20 @@ DEVICE_DEL(distance_sensor, SELF_TYPE);
 
 static mp_obj_t lpf2_distance_sensor_set_light(size_t n_args, const mp_obj_t *args)
 {
-    GET_DS_CPP(args[0])->setLight(
-        (uint8_t)mp_obj_get_uint(args[1]),
-        (uint8_t)mp_obj_get_uint(args[2]),
-        (uint8_t)mp_obj_get_uint(args[3]),
-        (uint8_t)mp_obj_get_uint(args[4]));
+    if (auto *dev = GET_DS_CPP(args[0]))
+        dev->setLight(
+            (uint8_t)mp_obj_get_uint(args[1]),
+            (uint8_t)mp_obj_get_uint(args[2]),
+            (uint8_t)mp_obj_get_uint(args[3]),
+            (uint8_t)mp_obj_get_uint(args[4]));
     return mp_const_none;
 }
 MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(lpf2_distance_sensor_set_light_obj, 5, 5, lpf2_distance_sensor_set_light);
 
 static mp_obj_t lpf2_distance_sensor_get_distance(mp_obj_t self_in)
 {
-    return mp_obj_new_float(GET_DS_CPP(self_in)->getDistance());
+    auto *dev = GET_DS_CPP(self_in);
+    return mp_obj_new_float(dev ? dev->getDistance() : 0);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_distance_sensor_get_distance_obj, lpf2_distance_sensor_get_distance);
 
@@ -325,20 +349,23 @@ static mp_obj_t lpf2_distance_sensor_set_mode(size_t n_args, const mp_obj_t *arg
 {
     uint8_t modeNum = (uint8_t)mp_obj_get_uint(args[1]);
     float   delta   = n_args > 2 ? mp_obj_get_float(args[2]) : 1.0f;
-    GET_DS_CPP(args[0])->setMode(modeNum, delta);
+    if (auto *dev = GET_DS_CPP(args[0]))
+        dev->setMode(modeNum, delta);
     return mp_const_none;
 }
 MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(lpf2_distance_sensor_set_mode_obj, 2, 3, lpf2_distance_sensor_set_mode);
 
 static mp_obj_t lpf2_distance_sensor_get_device_type(mp_obj_t self_in)
 {
-    return mp_obj_new_int((int)GET_DS_CPP(self_in)->getDeviceType());
+    auto *dev = GET_DS_CPP(self_in);
+    return mp_obj_new_int(dev ? (int)dev->getDeviceType() : 0);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_distance_sensor_get_device_type_obj, lpf2_distance_sensor_get_device_type);
 
 static mp_obj_t lpf2_distance_sensor_name(mp_obj_t self_in)
 {
-    const char *n = GET_DS_CPP(self_in)->name();
+    auto *dev = GET_DS_CPP(self_in);
+    const char *n = dev ? dev->name() : "";
     return mp_obj_new_str(n, strlen(n));
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_distance_sensor_name_obj, lpf2_distance_sensor_name);
@@ -375,32 +402,37 @@ DEVICE_DEL(color_distance_sensor, SELF_TYPE);
 
 static mp_obj_t lpf2_color_distance_sensor_get_color_idx(mp_obj_t self_in)
 {
-    return mp_obj_new_int((int)GET_CDS_CPP(self_in)->getColorIdx());
+    auto *dev = GET_CDS_CPP(self_in);
+    return mp_obj_new_int(dev ? (int)dev->getColorIdx() : 0);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_color_distance_sensor_get_color_idx_obj, lpf2_color_distance_sensor_get_color_idx);
 
 static mp_obj_t lpf2_color_distance_sensor_get_distance(mp_obj_t self_in)
 {
-    return mp_obj_new_float(GET_CDS_CPP(self_in)->getDistance());
+    auto *dev = GET_CDS_CPP(self_in);
+    return mp_obj_new_float(dev ? dev->getDistance() : 0);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_color_distance_sensor_get_distance_obj, lpf2_color_distance_sensor_get_distance);
 
 static mp_obj_t lpf2_color_distance_sensor_get_reflected_light(mp_obj_t self_in)
 {
-    return mp_obj_new_int(GET_CDS_CPP(self_in)->getReflectivity());
+    auto *dev = GET_CDS_CPP(self_in);
+    return mp_obj_new_int(dev ? dev->getReflectivity() : 0);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_color_distance_sensor_get_reflected_light_obj, lpf2_color_distance_sensor_get_reflected_light);
 
 static mp_obj_t lpf2_color_distance_sensor_get_ambient_light(mp_obj_t self_in)
 {
-    return mp_obj_new_int(GET_CDS_CPP(self_in)->getAmbientLight());
+    auto *dev = GET_CDS_CPP(self_in);
+    return mp_obj_new_int(dev ? dev->getAmbientLight() : 0);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_color_distance_sensor_get_ambient_light_obj, lpf2_color_distance_sensor_get_ambient_light);
 
 static mp_obj_t lpf2_color_distance_sensor_get_rgb(mp_obj_t self_in)
 {
-    uint16_t r, g, b;
-    GET_CDS_CPP(self_in)->getRGB(r, g, b);
+    uint16_t r = 0, g = 0, b = 0;
+    if (auto *dev = GET_CDS_CPP(self_in))
+        dev->getRGB(r, g, b);
     mp_obj_t tup = mp_obj_new_tuple(3, nullptr);
     mp_obj_tuple_t *t = (mp_obj_tuple_t *)MP_OBJ_TO_PTR(tup);
     t->items[0] = mp_obj_new_int(r);
@@ -412,14 +444,16 @@ static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_color_distance_sensor_get_rgb_obj, lpf2_co
 
 static mp_obj_t lpf2_color_distance_sensor_set_ir_tx(mp_obj_t self_in, mp_obj_t value_in)
 {
-    GET_CDS_CPP(self_in)->setIrTx((uint16_t)mp_obj_get_uint(value_in));
+    if (auto *dev = GET_CDS_CPP(self_in))
+        dev->setIrTx((uint16_t)mp_obj_get_uint(value_in));
     return mp_const_none;
 }
 static MP_DEFINE_CONST_FUN_OBJ_2(lpf2_color_distance_sensor_set_ir_tx_obj, lpf2_color_distance_sensor_set_ir_tx);
 
 static mp_obj_t lpf2_color_distance_sensor_set_led_color(mp_obj_t self_in, mp_obj_t color_in)
 {
-    GET_CDS_CPP(self_in)->setLedColor((Lpf2::ColorIDX)mp_obj_get_uint(color_in));
+    if (auto *dev = GET_CDS_CPP(self_in))
+        dev->setLedColor((Lpf2::ColorIDX)mp_obj_get_uint(color_in));
     return mp_const_none;
 }
 static MP_DEFINE_CONST_FUN_OBJ_2(lpf2_color_distance_sensor_set_led_color_obj, lpf2_color_distance_sensor_set_led_color);
@@ -428,20 +462,23 @@ static mp_obj_t lpf2_color_distance_sensor_set_mode(size_t n_args, const mp_obj_
 {
     uint8_t modeNum = (uint8_t)mp_obj_get_uint(args[1]);
     float   delta   = n_args > 2 ? mp_obj_get_float(args[2]) : 1.0f;
-    GET_CDS_CPP(args[0])->setMode(modeNum, delta);
+    if (auto *dev = GET_CDS_CPP(args[0]))
+        dev->setMode(modeNum, delta);
     return mp_const_none;
 }
 MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(lpf2_color_distance_sensor_set_mode_obj, 2, 3, lpf2_color_distance_sensor_set_mode);
 
 static mp_obj_t lpf2_color_distance_sensor_get_device_type(mp_obj_t self_in)
 {
-    return mp_obj_new_int((int)GET_CDS_CPP(self_in)->getDeviceType());
+    auto *dev = GET_CDS_CPP(self_in);
+    return mp_obj_new_int(dev ? (int)dev->getDeviceType() : 0);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_color_distance_sensor_get_device_type_obj, lpf2_color_distance_sensor_get_device_type);
 
 static mp_obj_t lpf2_color_distance_sensor_name(mp_obj_t self_in)
 {
-    const char *n = GET_CDS_CPP(self_in)->name();
+    auto *dev = GET_CDS_CPP(self_in);
+    const char *n = dev ? dev->name() : "";
     return mp_obj_new_str(n, strlen(n));
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_color_distance_sensor_name_obj, lpf2_color_distance_sensor_name);
@@ -489,30 +526,34 @@ DEVICE_DEL(hub_led, SELF_TYPE);
 
 static mp_obj_t lpf2_hub_led_set_color_idx(mp_obj_t self_in, mp_obj_t color_in)
 {
-    GET_HL_CPP(self_in)->setColorIdx((Lpf2::ColorIDX)mp_obj_get_uint(color_in));
+    if (auto *dev = GET_HL_CPP(self_in))
+        dev->setColorIdx((Lpf2::ColorIDX)mp_obj_get_uint(color_in));
     return mp_const_none;
 }
 static MP_DEFINE_CONST_FUN_OBJ_2(lpf2_hub_led_set_color_idx_obj, lpf2_hub_led_set_color_idx);
 
 static mp_obj_t lpf2_hub_led_set_color(size_t n_args, const mp_obj_t *args)
 {
-    GET_HL_CPP(args[0])->setColor(
-        (uint8_t)mp_obj_get_uint(args[1]),
-        (uint8_t)mp_obj_get_uint(args[2]),
-        (uint8_t)mp_obj_get_uint(args[3]));
+    if (auto *dev = GET_HL_CPP(args[0]))
+        dev->setColor(
+            (uint8_t)mp_obj_get_uint(args[1]),
+            (uint8_t)mp_obj_get_uint(args[2]),
+            (uint8_t)mp_obj_get_uint(args[3]));
     return mp_const_none;
 }
 MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(lpf2_hub_led_set_color_obj, 4, 4, lpf2_hub_led_set_color);
 
 static mp_obj_t lpf2_hub_led_get_device_type(mp_obj_t self_in)
 {
-    return mp_obj_new_int((int)GET_HL_CPP(self_in)->getDeviceType());
+    auto *dev = GET_HL_CPP(self_in);
+    return mp_obj_new_int(dev ? (int)dev->getDeviceType() : 0);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_hub_led_get_device_type_obj, lpf2_hub_led_get_device_type);
 
 static mp_obj_t lpf2_hub_led_name(mp_obj_t self_in)
 {
-    const char *n = GET_HL_CPP(self_in)->name();
+    auto *dev = GET_HL_CPP(self_in);
+    const char *n = dev ? dev->name() : "";
     return mp_obj_new_str(n, strlen(n));
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_hub_led_name_obj, lpf2_hub_led_name);
@@ -547,31 +588,36 @@ DEVICE_DEL(accelerometer, SELF_TYPE);
 
 static mp_obj_t lpf2_accelerometer_get_x(mp_obj_t self_in)
 {
-    return mp_obj_new_float(GET_ACC_CPP(self_in)->getX());
+    auto *dev = GET_ACC_CPP(self_in);
+    return mp_obj_new_float(dev ? dev->getX() : 0);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_accelerometer_get_x_obj, lpf2_accelerometer_get_x);
 
 static mp_obj_t lpf2_accelerometer_get_y(mp_obj_t self_in)
 {
-    return mp_obj_new_float(GET_ACC_CPP(self_in)->getY());
+    auto *dev = GET_ACC_CPP(self_in);
+    return mp_obj_new_float(dev ? dev->getY() : 0);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_accelerometer_get_y_obj, lpf2_accelerometer_get_y);
 
 static mp_obj_t lpf2_accelerometer_get_z(mp_obj_t self_in)
 {
-    return mp_obj_new_float(GET_ACC_CPP(self_in)->getZ());
+    auto *dev = GET_ACC_CPP(self_in);
+    return mp_obj_new_float(dev ? dev->getZ() : 0);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_accelerometer_get_z_obj, lpf2_accelerometer_get_z);
 
 static mp_obj_t lpf2_accelerometer_get_device_type(mp_obj_t self_in)
 {
-    return mp_obj_new_int((int)GET_ACC_CPP(self_in)->getDeviceType());
+    auto *dev = GET_ACC_CPP(self_in);
+    return mp_obj_new_int(dev ? (int)dev->getDeviceType() : 0);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_accelerometer_get_device_type_obj, lpf2_accelerometer_get_device_type);
 
 static mp_obj_t lpf2_accelerometer_name(mp_obj_t self_in)
 {
-    const char *n = GET_ACC_CPP(self_in)->name();
+    auto *dev = GET_ACC_CPP(self_in);
+    const char *n = dev ? dev->name() : "";
     return mp_obj_new_str(n, strlen(n));
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_accelerometer_name_obj, lpf2_accelerometer_name);
@@ -607,31 +653,36 @@ DEVICE_DEL(gyroscope, SELF_TYPE);
 
 static mp_obj_t lpf2_gyroscope_get_x(mp_obj_t self_in)
 {
-    return mp_obj_new_float(GET_GYR_CPP(self_in)->getX());
+    auto *dev = GET_GYR_CPP(self_in);
+    return mp_obj_new_float(dev ? dev->getX() : 0);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_gyroscope_get_x_obj, lpf2_gyroscope_get_x);
 
 static mp_obj_t lpf2_gyroscope_get_y(mp_obj_t self_in)
 {
-    return mp_obj_new_float(GET_GYR_CPP(self_in)->getY());
+    auto *dev = GET_GYR_CPP(self_in);
+    return mp_obj_new_float(dev ? dev->getY() : 0);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_gyroscope_get_y_obj, lpf2_gyroscope_get_y);
 
 static mp_obj_t lpf2_gyroscope_get_z(mp_obj_t self_in)
 {
-    return mp_obj_new_float(GET_GYR_CPP(self_in)->getZ());
+    auto *dev = GET_GYR_CPP(self_in);
+    return mp_obj_new_float(dev ? dev->getZ() : 0);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_gyroscope_get_z_obj, lpf2_gyroscope_get_z);
 
 static mp_obj_t lpf2_gyroscope_get_device_type(mp_obj_t self_in)
 {
-    return mp_obj_new_int((int)GET_GYR_CPP(self_in)->getDeviceType());
+    auto *dev = GET_GYR_CPP(self_in);
+    return mp_obj_new_int(dev ? (int)dev->getDeviceType() : 0);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_gyroscope_get_device_type_obj, lpf2_gyroscope_get_device_type);
 
 static mp_obj_t lpf2_gyroscope_name(mp_obj_t self_in)
 {
-    const char *n = GET_GYR_CPP(self_in)->name();
+    auto *dev = GET_GYR_CPP(self_in);
+    const char *n = dev ? dev->name() : "";
     return mp_obj_new_str(n, strlen(n));
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_gyroscope_name_obj, lpf2_gyroscope_name);
@@ -669,7 +720,10 @@ DEVICE_DEL(port_expander_dev, SELF_TYPE);
 static mp_obj_t lpf2_port_expander_dev_get_port(mp_obj_t self_in, mp_obj_t port_num_in)
 {
     uint8_t num = (uint8_t)mp_obj_get_uint(port_num_in);
-    std::shared_ptr<Lpf2::Port> p = GET_PE_CPP(self_in)->getPort((Lpf2::PortNum)num);
+    auto *dev = GET_PE_CPP(self_in);
+    if (!dev)
+        mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("device not available"));
+    std::shared_ptr<Lpf2::Port> p = dev->getPort((Lpf2::PortNum)num);
     if (!p)
         mp_raise_ValueError(MP_ERROR_TEXT("invalid port number"));
 
@@ -685,13 +739,15 @@ static MP_DEFINE_CONST_FUN_OBJ_2(lpf2_port_expander_dev_get_port_obj, lpf2_port_
 
 static mp_obj_t lpf2_port_expander_dev_get_device_type(mp_obj_t self_in)
 {
-    return mp_obj_new_int((int)GET_PE_CPP(self_in)->getDeviceType());
+    auto *dev = GET_PE_CPP(self_in);
+    return mp_obj_new_int(dev ? (int)dev->getDeviceType() : 0);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_port_expander_dev_get_device_type_obj, lpf2_port_expander_dev_get_device_type);
 
 static mp_obj_t lpf2_port_expander_dev_name(mp_obj_t self_in)
 {
-    const char *n = GET_PE_CPP(self_in)->name();
+    auto *dev = GET_PE_CPP(self_in);
+    const char *n = dev ? dev->name() : "";
     return mp_obj_new_str(n, strlen(n));
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_port_expander_dev_name_obj, lpf2_port_expander_dev_name);
