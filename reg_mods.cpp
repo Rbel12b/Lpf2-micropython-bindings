@@ -1,4 +1,6 @@
 #include "mod_types.h"
+#include "lpf2_mp_version.h"
+#include "py/objstr.h"
 
 extern "C" {
 
@@ -60,7 +62,10 @@ LPF2_DEFINE_MOD_WITH_GLOB(port_expander,
 #endif
 
 /* --- lpf2 --- */
+static MP_DEFINE_STR_OBJ(lpf2_version_str_obj, LPF2_MP_VERSION);
+
 LPF2_DEFINE_MOD_WITH_GLOB_ATTR_USED(lpf2,
+    { MP_ROM_QSTR(MP_QSTR___version__), MP_ROM_PTR(&lpf2_version_str_obj) },
     LPF2_GET_LPF2_MOD_REG(hub_type),
     LPF2_GET_LPF2_MOD_REG(device_type),
     LPF2_GET_LPF2_MOD_REG(alerts),

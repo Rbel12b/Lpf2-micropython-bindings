@@ -23,6 +23,12 @@ from lpf2 import virtual as virtual
 from lpf2 import devices as devices
 from lpf2 import port_expander as port_expander
 
+__version__: str
+"""Version of the ``lpf2`` bindings, e.g. ``"3.0.1"``.
+
+Matches the version of the Lpf2 C++ library the firmware was built with.
+"""
+
 _D = TypeVar("_D")
 from typing import Callable
 

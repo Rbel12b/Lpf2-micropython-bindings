@@ -9,7 +9,7 @@ Provides the `lpf2` module: local + virtual ports, hub emulation, device descrip
 - MicroPython source tree (ESP-IDF port), cloned as a sibling
 - The [`Lpf2`](https://github.com/Rbel12b/Lpf2) C++ library, cloned as a sibling.
 
-  Becaue of the ongoing development of the Lpf2 library, it is recommended to match the version of the Lpf2 library with the version of the bindings. (For example, if you are using the `v2.5.0` release of the Lpf2 library, you should use the `v2.5.0` release/tag of the bindings as well.)
+  The bindings version matches the Lpf2 library version they are built against: use the same release/tag of both (for example Lpf2 `v3.0.1` with bindings `v3.0.1`). The version lives in `lpf2_mp_version.h` (`LPF2_MP_VERSION`), is readable at runtime as `lpf2.__version__`, and changes are listed in [CHANGELOG.md](CHANGELOG.md).
 - ESP-IDF 5.5.x
 
 ## Use as a Git submodule
@@ -71,6 +71,7 @@ git submodule update --init --recursive
 
 ```text
 lpf2
+├── __version__         — bindings version string (matches Lpf2)
 ├── port, mode, version, device_descriptor, hub_emulation, device_manager
 ├── hub_type, device_type, alerts, battery_type, button_state, color, port_num
 ├── local.port          — direct UART port (Lpf2::Local::Port)
