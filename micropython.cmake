@@ -20,6 +20,14 @@ endif()
 file(GLOB_RECURSE LPF2_MOD_SOURCES_CXX "${CMAKE_CURRENT_LIST_DIR}/*.cpp")
 file(GLOB_RECURSE LPF2_MOD_SOURCES_C "${CMAKE_CURRENT_LIST_DIR}/*.c")
 
+# Remote hubs (lpf2.hub, lpf2.remote) and hub emulation (lpf2.hub_emulation)
+# run over BLE (esp-nimble-cpp): left out on chips without BLE (ESP32-S2,
+# ESP32-P4). The C++ side checks CONFIG_BT_NIMBLE_ENABLED.
+if(NOT CONFIG_BT_NIMBLE_ENABLED)
+    list(FILTER LPF2_SOURCES EXCLUDE REGEX "/Lpf2/(Hub|HubEmulation|Remote/Port)\\.cpp$")
+    list(FILTER LPF2_MOD_SOURCES_CXX EXCLUDE REGEX "/mod_(hub|hubEmulation)\\.cpp$")
+endif()
+
 target_sources(lpf2_mod INTERFACE
     ${LPF2_SOURCES}
     ${LPF2_MOD_SOURCES_CXX}

@@ -7,7 +7,9 @@ extern "C" {
 // HubEmulation is excluded: it runs its own FreeRTOS task.
 extern "C" void lpf2_update_all(void)
 {
+#if CONFIG_BT_NIMBLE_ENABLED
     lpf2_reg_update_all<Lpf2::Hub>();
+#endif
     lpf2_reg_update_all<Lpf2::Port>();
     lpf2_reg_update_all<Lpf2::Virtual::Device>();
     lpf2_reg_update_all<Lpf2::Local::EmulatedPort>();
@@ -68,7 +70,9 @@ LPF2_DEFINE_MOD_WITH_GLOB_ATTR_USED(lpf2,
     LPF2_GET_LPF2_MOD_REG(port_num),
     LPF2_GET_LPF2_MOD_REG(motor_setting),
     LPF2_GET_LPF2_MOD_REG(battery),
+#if CONFIG_BT_NIMBLE_ENABLED
     LPF2_GET_LPF2_MOD_REG(hub_property),
+#endif
     LPF2_GET_LPF2_MOD_REG(local),
     LPF2_GET_LPF2_MOD_REG(virtual),
     LPF2_GET_LPF2_MOD_REG(devices),
@@ -78,9 +82,13 @@ LPF2_DEFINE_MOD_WITH_GLOB_ATTR_USED(lpf2,
     LPF2_GET_LPF2_TYPE_REG(port),
     LPF2_GET_LPF2_TYPE_REG(mode),
     LPF2_GET_LPF2_TYPE_REG(version),
+#if CONFIG_BT_NIMBLE_ENABLED
     LPF2_GET_LPF2_TYPE_REG(hub_emulation),
+#endif
     LPF2_GET_LPF2_TYPE_REG(device_descriptor),
+#if CONFIG_BT_NIMBLE_ENABLED
     LPF2_GET_LPF2_TYPE_REG(hub),
+#endif
 );
 
 MP_REGISTER_MODULE(MP_QSTR_lpf2, LPF2_GET_MOD(lpf2));

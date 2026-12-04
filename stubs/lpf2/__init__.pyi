@@ -425,6 +425,9 @@ class hub:
     Call :meth:`init` to start searching, wait until :meth:`isConnected`
     and :meth:`infoReady` are ``True``, then use :meth:`getPort` to
     control its motors and sensors — just like your own ports.
+
+    Not available on boards without Bluetooth (ESP32-S2, ESP32-P4), nor
+    are :mod:`lpf2.remote` and :mod:`lpf2.hub_property` there.
     """
 
     def __init__(self) -> None: ...
@@ -507,6 +510,8 @@ class hub_emulation:
 
     Set it up first (name, battery…), choose which ports the app may use
     with :meth:`attachPort`, then call :meth:`start`.
+
+    Not available on boards without Bluetooth (ESP32-S2, ESP32-P4).
     """
 
     def start(self) -> None:
