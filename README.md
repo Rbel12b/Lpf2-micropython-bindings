@@ -9,7 +9,7 @@ Provides the `lpf2` module: local + virtual ports, hub emulation, device descrip
 - MicroPython source tree (ESP-IDF port), cloned as a sibling
 - The [`Lpf2`](https://github.com/Rbel12b/Lpf2) C++ library, cloned as a sibling.
 
-  The bindings version matches the Lpf2 library version they are built against: use the same release/tag of both (for example Lpf2 `v3.0.1` with bindings `v3.0.1`). The version lives in `lpf2_mp_version.h` (`LPF2_MP_VERSION`), is readable at runtime as `lpf2.__version__`, and changes are listed in [CHANGELOG.md](CHANGELOG.md).
+  The bindings version matches the Lpf2 library version they are built against: use the same release/tag of both (for example Lpf2 `v3.1.0` with bindings `v3.1.0`). The version lives in `lpf2_mp_version.h` (`LPF2_MP_VERSION`), is readable at runtime as `lpf2.__version__`, and changes are listed in [CHANGELOG.md](CHANGELOG.md).
 - ESP-IDF 5.5.x
 
 ## Use as a Git submodule

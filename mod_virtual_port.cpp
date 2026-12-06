@@ -94,6 +94,7 @@ static const mp_rom_map_elem_t lpf2_virtual_port_locals_table[] = {
     {MP_ROM_QSTR(MP_QSTR_getMode), MP_ROM_PTR(&LPF2_GET_PORT_METHOD_OBJ(get_mode))},
     {MP_ROM_QSTR(MP_QSTR_getModeComboCount), MP_ROM_PTR(&LPF2_GET_PORT_METHOD_OBJ(get_mode_combo_count))},
     {MP_ROM_QSTR(MP_QSTR_getModeCombo), MP_ROM_PTR(&LPF2_GET_PORT_METHOD_OBJ(get_mode_combo))},
+    {MP_ROM_QSTR(MP_QSTR_getActiveModes), MP_ROM_PTR(&LPF2_GET_PORT_METHOD_OBJ(get_active_modes))},
     {MP_ROM_QSTR(MP_QSTR_getInputModes), MP_ROM_PTR(&LPF2_GET_PORT_METHOD_OBJ(get_input_modes))},
     {MP_ROM_QSTR(MP_QSTR_getOutputModes), MP_ROM_PTR(&LPF2_GET_PORT_METHOD_OBJ(get_output_modes))},
     {MP_ROM_QSTR(MP_QSTR_getCapabilities), MP_ROM_PTR(&LPF2_GET_PORT_METHOD_OBJ(get_capabilities))},

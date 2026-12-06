@@ -394,6 +394,14 @@ class port:
     def getModeCombo(self, combo: int) -> int:
         """Mode-combo bitmask at index ``combo``. Bit N = mode N."""
         ...
+    def getActiveModes(self) -> int:
+        """Advanced: which modes the device is sending values for right now,
+        as a bitmask (bit N = mode N): the mode chosen with :meth:`setMode`
+        (or the device's default mode), or every mode of the combo chosen
+        with :meth:`setModeCombo`. ``0`` while nothing is plugged in or the
+        mode isn't known yet. Only these modes' :meth:`getValue` is current.
+        """
+        ...
     def getInputModes(self) -> int:
         """Bitmask of modes that produce values."""
         ...

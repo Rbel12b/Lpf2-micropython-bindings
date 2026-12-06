@@ -394,6 +394,12 @@ static mp_obj_t lpf2_port_get_mode(mp_obj_t self_in, mp_obj_t num)
 };
 MP_DEFINE_CONST_FUN_OBJ_2(lpf2_port_get_mode_obj, lpf2_port_get_mode);
 
+DEFINE_PORT_METHOD(get_active_modes, (mp_obj_t self_in)
+{
+    return mp_obj_new_int_from_uint(GET_SELF_CPP()->getActiveModes());
+},
+MP_DEFINE_CONST_FUN_OBJ_1);
+
 DEFINE_PORT_METHOD(get_mode_combo_count, (mp_obj_t self_in)
 {
     return mp_obj_new_int_from_uint(GET_SELF_CPP()->getModeComboCount());
@@ -482,6 +488,7 @@ static const mp_rom_map_elem_t lpf2_port_locals_table[] = {
     {MP_ROM_QSTR(MP_QSTR_getMode), MP_ROM_PTR(&LPF2_GET_PORT_METHOD_OBJ(get_mode))},
     {MP_ROM_QSTR(MP_QSTR_getModeComboCount), MP_ROM_PTR(&LPF2_GET_PORT_METHOD_OBJ(get_mode_combo_count))},
     {MP_ROM_QSTR(MP_QSTR_getModeCombo), MP_ROM_PTR(&LPF2_GET_PORT_METHOD_OBJ(get_mode_combo))},
+    {MP_ROM_QSTR(MP_QSTR_getActiveModes), MP_ROM_PTR(&LPF2_GET_PORT_METHOD_OBJ(get_active_modes))},
     {MP_ROM_QSTR(MP_QSTR_getInputModes), MP_ROM_PTR(&LPF2_GET_PORT_METHOD_OBJ(get_input_modes))},
     {MP_ROM_QSTR(MP_QSTR_getOutputModes), MP_ROM_PTR(&LPF2_GET_PORT_METHOD_OBJ(get_output_modes))},
     {MP_ROM_QSTR(MP_QSTR_getCapabilities), MP_ROM_PTR(&LPF2_GET_PORT_METHOD_OBJ(get_capabilities))},
@@ -544,6 +551,7 @@ static const mp_rom_map_elem_t lpf2_local_port_locals_table[] = {
     {MP_ROM_QSTR(MP_QSTR_getMode), MP_ROM_PTR(&LPF2_GET_PORT_METHOD_OBJ(get_mode))},
     {MP_ROM_QSTR(MP_QSTR_getModeComboCount), MP_ROM_PTR(&LPF2_GET_PORT_METHOD_OBJ(get_mode_combo_count))},
     {MP_ROM_QSTR(MP_QSTR_getModeCombo), MP_ROM_PTR(&LPF2_GET_PORT_METHOD_OBJ(get_mode_combo))},
+    {MP_ROM_QSTR(MP_QSTR_getActiveModes), MP_ROM_PTR(&LPF2_GET_PORT_METHOD_OBJ(get_active_modes))},
     {MP_ROM_QSTR(MP_QSTR_getInputModes), MP_ROM_PTR(&LPF2_GET_PORT_METHOD_OBJ(get_input_modes))},
     {MP_ROM_QSTR(MP_QSTR_getOutputModes), MP_ROM_PTR(&LPF2_GET_PORT_METHOD_OBJ(get_output_modes))},
     {MP_ROM_QSTR(MP_QSTR_getCapabilities), MP_ROM_PTR(&LPF2_GET_PORT_METHOD_OBJ(get_capabilities))},

@@ -127,7 +127,10 @@ public:
         if (self == MP_OBJ_NULL) return 1; // Python object finalised
         mp_obj_t method = mp_load_attr(self, MP_QSTR_setMode);
         mp_obj_t ret = mp_call_function_2(method, mp_obj_new_int(mode), mp_obj_new_float(delta));
-        return mp_obj_get_int(ret);
+        const int r = mp_obj_get_int(ret);
+        if (r == 0)
+            noteActiveMode(mode);
+        return r;
     }
 
     int setModeCombo(uint8_t idx, const std::vector<float>& deltas = {}) override
@@ -140,7 +143,10 @@ public:
             t->items[i] = mp_obj_new_float(deltas[i]);
         }
         mp_obj_t ret = mp_call_function_2(method, mp_obj_new_int(idx), tup);
-        return mp_obj_get_int(ret);
+        const int r = mp_obj_get_int(ret);
+        if (r == 0)
+            noteActiveCombo(idx);
+        return r;
     }
 
     bool isDeviceConnected() override
@@ -149,5 +155,21 @@ public:
         mp_obj_t method = mp_load_attr(self, MP_QSTR_deviceConnected);
         mp_obj_t ret = mp_call_function_0(method);
         return mp_obj_is_true(ret);
+    }
+
+    /**
+     * The Python subclass's optional `activeModes()` (a different name than
+     * `getActiveModes`, like `deviceConnected` for isDeviceConnected, so the
+     * inherited binding can't call back into here); without it, the modes
+     * recorded by successful setMode() / setModeCombo() calls.
+     */
+    uint16_t getActiveModes() const override
+    {
+        if (self == MP_OBJ_NULL) return 0; // Python object finalised
+        mp_obj_t dest[2];
+        mp_load_method_maybe(self, MP_QSTR_activeModes, dest);
+        if (dest[0] == MP_OBJ_NULL)
+            return Lpf2::Port::getActiveModes();
+        return (uint16_t)mp_obj_get_int(mp_call_method_n_kw(0, 0, dest));
     }
 };
