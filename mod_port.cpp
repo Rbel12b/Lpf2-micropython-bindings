@@ -7,6 +7,17 @@ extern "C" {
 
 #define SELF_TYPE mp_obj_lpf2_port_t
 
+// Calls a port method that a Python subclass may override. On a port made in
+// Python this is the inherited method, see PyBridge::inherited().
+template <typename F>
+static auto lpf2_port_call(void *self, qstr name, F &&f)
+{
+    auto *p = (SELF_TYPE *)self;
+    if (p->is_trampoline && p->cpp_obj)
+        return static_cast<PortTrampoline *>(p->cpp_obj)->inherited(name, f);
+    return f();
+}
+
 // Build a typed device wrapper for the current device on `port`.
 // Returns mp_const_none if no device is attached. Allocates a heap
 // shared_ptr<Device> in the wrapper's `device` field, freed by __del__.
@@ -115,6 +126,18 @@ static mp_obj_t lpf2_port_make_device_obj(mp_obj_t port_obj_in, Lpf2::Port *port
     return mp_const_none;
 }
 
+void lpf2_port_bind(mp_obj_t port)
+{
+    mp_obj_t native = lpf2_cast_to_native_base(port, &lpf2_port_type);
+    if (native == MP_OBJ_NULL || native == port)
+        return;
+    auto *self = (SELF_TYPE *)MP_OBJ_TO_PTR(native);
+    if (!self->is_trampoline || !self->cpp_obj)
+        return;
+    self->parent_ref = port;
+    static_cast<PortTrampoline *>(self->cpp_obj)->bind(port);
+}
+
 extern "C" {
 static mp_obj_t lpf2_port_make_new(const mp_obj_type_t *type,
                                     size_t n_args,
@@ -125,10 +148,14 @@ static mp_obj_t lpf2_port_make_new(const mp_obj_type_t *type,
     SELF_TYPE *o = (SELF_TYPE*)m_malloc_with_finaliser(sizeof(SELF_TYPE));
     o->base.type = type;
 
-    o->cpp_obj = new PortTrampoline(MP_OBJ_FROM_PTR(o));
+    auto *trampoline = new PortTrampoline(MP_OBJ_FROM_PTR(o));
+    o->cpp_obj = trampoline;
     o->shared = new std::shared_ptr<Lpf2::Port>(o->cpp_obj);
     o->is_trampoline = true;
-    o->parent_ref = MP_OBJ_NULL;
+    o->parent_ref = lpf2_instance_in_init(args);
+    if (o->parent_ref != MP_OBJ_NULL)
+        trampoline->bind(o->parent_ref);
+    PyBridge::enlist(trampoline, *o->shared);
     lpf2_reg_add<Lpf2::Port>(o->cpp_obj);
 
     return MP_OBJ_FROM_PTR(o);
@@ -140,7 +167,7 @@ static mp_obj_t lpf2_port_make_new(const mp_obj_type_t *type,
 
 DEFINE_PORT_METHOD(update, (mp_obj_t self_in)
 {
-    GET_SELF_CPP()->update();
+    lpf2_port_call(MP_OBJ_TO_PTR(self_in), MP_QSTR_update, [&] { GET_SELF_CPP()->update(); });
     return mp_const_none;
 },
 MP_DEFINE_CONST_FUN_OBJ_1);
@@ -173,10 +200,8 @@ DEFINE_PORT_METHOD(write_data, (mp_obj_t self_in,
         (uint8_t*)buf.buf + buf.len
     );
 
-    int ret = GET_SELF_CPP()->writeData(
-        mp_obj_get_int(mode_in),
-        data
-    );
+    const uint8_t mode = mp_obj_get_int(mode_in);
+    int ret = lpf2_port_call(MP_OBJ_TO_PTR(self_in), MP_QSTR_writeData, [&] { return GET_SELF_CPP()->writeData(mode, data); });
 
     return mp_obj_new_int(ret);
 },
@@ -184,21 +209,26 @@ MP_DEFINE_CONST_FUN_OBJ_3);
 
 DEFINE_PORT_METHOD(start_power, (mp_obj_t self_in, mp_obj_t pw)
 {
-    GET_SELF_CPP()->startPower(mp_obj_get_int_truncated(pw));
+    const int8_t power = mp_obj_get_int_truncated(pw);
+    lpf2_port_call(MP_OBJ_TO_PTR(self_in), MP_QSTR_startPower, [&] { GET_SELF_CPP()->startPower(power); });
     return mp_const_none;
 },
 MP_DEFINE_CONST_FUN_OBJ_2);
 
 DEFINE_PORT_METHOD(set_acc_time, (mp_obj_t self_in, mp_obj_t time, mp_obj_t profile)
 {
-    GET_SELF_CPP()->setAccTime(mp_obj_get_uint(time), (Lpf2::AccelerationProfile)mp_obj_get_uint(profile));
+    const uint16_t ms = mp_obj_get_uint(time);
+    const auto prof = (Lpf2::AccelerationProfile)mp_obj_get_uint(profile);
+    lpf2_port_call(MP_OBJ_TO_PTR(self_in), MP_QSTR_setAccTime, [&] { GET_SELF_CPP()->setAccTime(ms, prof); });
     return mp_const_none;
 },
 MP_DEFINE_CONST_FUN_OBJ_3);
 
 DEFINE_PORT_METHOD(set_dec_time, (mp_obj_t self_in, mp_obj_t time, mp_obj_t profile)
 {
-    GET_SELF_CPP()->setDecTime(mp_obj_get_uint(time), (Lpf2::AccelerationProfile)mp_obj_get_uint(profile));
+    const uint16_t ms = mp_obj_get_uint(time);
+    const auto prof = (Lpf2::AccelerationProfile)mp_obj_get_uint(profile);
+    lpf2_port_call(MP_OBJ_TO_PTR(self_in), MP_QSTR_setDecTime, [&] { GET_SELF_CPP()->setDecTime(ms, prof); });
     return mp_const_none;
 },
 MP_DEFINE_CONST_FUN_OBJ_3);
@@ -210,7 +240,7 @@ DEFINE_PORT_METHOD_VAR_BETWEEN(start_speed,
     int8_t speed       = n_args > 1 ? (int8_t) mp_obj_get_int(args[1]) : 100;
     uint8_t maxPower   = n_args > 2 ? (uint8_t) mp_obj_get_uint(args[2]) : 100;
     uint8_t useProfile = n_args > 3 ? (uint8_t) mp_obj_get_uint(args[3]) : 0;
-    GET_SELF_CPP()->startSpeed(speed, maxPower, useProfile);
+    lpf2_port_call(MP_OBJ_TO_PTR(self_in), MP_QSTR_startSpeed, [&] { GET_SELF_CPP()->startSpeed(speed, maxPower, useProfile); });
     return mp_const_none;
 },
 1, 4);
@@ -225,7 +255,7 @@ DEFINE_PORT_METHOD_VAR_BETWEEN(start_speed_for_time,
     Lpf2::BrakingStyle endState = n_args > 4 ? (Lpf2::BrakingStyle) mp_obj_get_uint(args[4]) : Lpf2::BrakingStyle::FLOAT;
     uint8_t useProfile = n_args > 5 ? (uint8_t) mp_obj_get_uint(args[5]) : 0;
 
-    GET_SELF_CPP()->startSpeedForTime(time, speed, maxPower, endState, useProfile);
+    lpf2_port_call(MP_OBJ_TO_PTR(self_in), MP_QSTR_startSpeedForTime, [&] { GET_SELF_CPP()->startSpeedForTime(time, speed, maxPower, endState, useProfile); });
     return mp_const_none;
 },
 2, 6);
@@ -240,7 +270,7 @@ DEFINE_PORT_METHOD_VAR_BETWEEN(start_speed_for_degrees,
     Lpf2::BrakingStyle endState = n_args > 4 ? (Lpf2::BrakingStyle) mp_obj_get_uint(args[4]) : Lpf2::BrakingStyle::FLOAT;
     uint8_t useProfile = n_args > 5 ? (uint8_t) mp_obj_get_uint(args[5]) : 0;
 
-    GET_SELF_CPP()->startSpeedForDegrees(degrees, speed, maxPower, endState, useProfile);
+    lpf2_port_call(MP_OBJ_TO_PTR(self_in), MP_QSTR_startSpeedForDegrees, [&] { GET_SELF_CPP()->startSpeedForDegrees(degrees, speed, maxPower, endState, useProfile); });
     return mp_const_none;
 },
 2, 6);
@@ -255,14 +285,15 @@ DEFINE_PORT_METHOD_VAR_BETWEEN(goto_abs_pos,
     Lpf2::BrakingStyle endState = n_args > 4 ? (Lpf2::BrakingStyle) mp_obj_get_uint(args[4]) : Lpf2::BrakingStyle::FLOAT;
     uint8_t useProfile = n_args > 5 ? (uint8_t) mp_obj_get_uint(args[5]) : 0;
 
-    GET_SELF_CPP()->gotoAbsPosition(absPos, speed, maxPower, endState, useProfile);
+    lpf2_port_call(MP_OBJ_TO_PTR(self_in), MP_QSTR_gotoAbsPosition, [&] { GET_SELF_CPP()->gotoAbsPosition(absPos, speed, maxPower, endState, useProfile); });
     return mp_const_none;
 },
 2, 6);
 
 DEFINE_PORT_METHOD(preset_encoder, (mp_obj_t self_in, mp_obj_t pos)
 {
-    GET_SELF_CPP()->presetEncoder(mp_obj_get_ll(pos));
+    const int32_t position = mp_obj_get_ll(pos);
+    lpf2_port_call(MP_OBJ_TO_PTR(self_in), MP_QSTR_presetEncoder, [&] { GET_SELF_CPP()->presetEncoder(position); });
     return mp_const_none;
 },
 MP_DEFINE_CONST_FUN_OBJ_2);
@@ -292,7 +323,7 @@ DEFINE_PORT_METHOD_VAR_BETWEEN(set_mode,
 
     uint8_t mode = (uint8_t) mp_obj_get_uint(args[1]);
     float delta = n_args > 2 ? mp_obj_get_float(args[2]) : 1.0f;
-    int ret = GET_SELF_CPP()->setMode(mode, delta);
+    int ret = lpf2_port_call(MP_OBJ_TO_PTR(self_in), MP_QSTR_setMode, [&] { return GET_SELF_CPP()->setMode(mode, delta); });
     return mp_obj_new_int(ret);
 },
 2, 3);
@@ -312,7 +343,7 @@ DEFINE_PORT_METHOD_VAR_BETWEEN(set_mode_combo,
             deltas.push_back(mp_obj_get_float(items[i]));
         }
     }
-    int ret = GET_SELF_CPP()->setModeCombo(idx, deltas);
+    int ret = lpf2_port_call(MP_OBJ_TO_PTR(self_in), MP_QSTR_setModeCombo, [&] { return GET_SELF_CPP()->setModeCombo(idx, deltas); });
     return mp_obj_new_int(ret);
 },
 2, 3);

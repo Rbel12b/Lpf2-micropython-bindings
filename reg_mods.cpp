@@ -15,6 +15,7 @@ extern "C" void lpf2_update_all(void)
     lpf2_reg_update_all<Lpf2::Port>();
     lpf2_reg_update_all<Lpf2::Virtual::Device>();
     lpf2_reg_update_all<Lpf2::Local::EmulatedPort>();
+    PyBridge::retry();
 }
 
 /* --- lpf2.local --- */

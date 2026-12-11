@@ -57,6 +57,7 @@ DEFINE_VPED_METHOD(attach_port, (mp_obj_t self_in, mp_obj_t port_num_in, mp_obj_
 
     if (!((mp_obj_lpf2_port_t *)MP_OBJ_TO_PTR(native_port))->cpp_obj)
         mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("port not available"));
+    lpf2_port_bind(port_in);
     self->cpp_obj->attachPort((Lpf2::PortExpander::PortNum)num, lpf2_port_shared(native_port));
     self->port_refs[num] = port_in;
     return mp_const_none;

@@ -12,6 +12,18 @@ extern "C" {
 #define SELF_TYPE mp_obj_lpf2_virtual_device_t
 #define GET_VDEV_GENERIC(self_in) (static_cast<Lpf2::Virtual::GenericDevice*>(((SELF_TYPE*)MP_OBJ_TO_PTR(self_in))->cpp_obj))
 
+void lpf2_virtual_device_bind(mp_obj_t device)
+{
+    mp_obj_t native = lpf2_cast_to_native_base(device, &lpf2_virtual_device_type);
+    if (native == MP_OBJ_NULL || native == device)
+        return;
+    auto *self = (mp_obj_lpf2_virtual_device_t *)MP_OBJ_TO_PTR(native);
+    if (!self->cpp_obj)
+        return;
+    self->instance_ref = device;
+    static_cast<VirtualDeviceTrampoline *>(self->cpp_obj)->bind(device);
+}
+
 extern "C" {
 
 static mp_obj_t lpf2_virtual_device_make_new(const mp_obj_type_t *type,
@@ -30,10 +42,15 @@ static mp_obj_t lpf2_virtual_device_make_new(const mp_obj_type_t *type,
 
     SELF_TYPE *o = (SELF_TYPE *)m_malloc_with_finaliser(sizeof(SELF_TYPE));
     o->base.type = type;
-    o->cpp_obj = new VirtualDeviceTrampoline(MP_OBJ_FROM_PTR(o), *desc->cpp_obj);
+    auto *trampoline = new VirtualDeviceTrampoline(MP_OBJ_FROM_PTR(o), *desc->cpp_obj);
+    o->cpp_obj = trampoline;
     o->shared = new std::shared_ptr<Lpf2::Virtual::Device>(o->cpp_obj);
     o->descriptor_ref = args[0];
     o->write_data_cb = MP_OBJ_NULL;
+    o->instance_ref = lpf2_instance_in_init(args);
+    if (o->instance_ref != MP_OBJ_NULL)
+        trampoline->bind(o->instance_ref);
+    PyBridge::enlist(trampoline, *o->shared);
     lpf2_reg_add<Lpf2::Virtual::Device>(o->cpp_obj);
 
     return MP_OBJ_FROM_PTR(o);
@@ -47,7 +64,7 @@ DEFINE_VDEV_METHOD(del, (mp_obj_t self_in)
     {
         lpf2_reg_remove<Lpf2::Virtual::Device>(self->cpp_obj);
         // Ports may keep the device alive: orphan the trampoline first.
-        static_cast<VirtualDeviceTrampoline *>(self->cpp_obj)->self = MP_OBJ_NULL;
+        static_cast<VirtualDeviceTrampoline *>(self->cpp_obj)->orphan();
         delete self->shared;
         self->shared = nullptr;
         self->cpp_obj = nullptr;
@@ -84,7 +101,7 @@ DEFINE_VDEV_METHOD(set_write_data_callback, (mp_obj_t self_in, mp_obj_t cb_in)
                 mp_obj_new_int(mode),
                 mp_obj_new_bytes(data.data(), data.size())};
             mp_obj_t ret = mp_call_function_n_kw(cb, 2, 0, call_args);
-            return mp_obj_get_int(ret);
+            return ret == mp_const_none ? 0 : mp_obj_get_int(ret);
         });
 
     return mp_const_none;

@@ -52,6 +52,7 @@ DEFINE_VPORT_METHOD(attach_device, (mp_obj_t self_in, mp_obj_t device_in)
         mp_raise_TypeError(MP_ERROR_TEXT("expected virtual device"));
     if (!shared || !*shared)
         mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("device not available"));
+    lpf2_virtual_device_bind(device_in);
     self->cpp_obj->attachDevice(*shared);
     self->device_ref = device_in;
     return mp_const_none;

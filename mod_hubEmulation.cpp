@@ -126,6 +126,7 @@ DEFINE_HUB_EMU_METHOD(attach_port, (mp_obj_t self_in, mp_obj_t port_num, mp_obj_
         mp_raise_TypeError(MP_ERROR_TEXT("expected lpf2.port"));
     if (!((mp_obj_lpf2_port_t *)MP_OBJ_TO_PTR(native_port))->cpp_obj)
         mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("port not available"));
+    lpf2_port_bind(port);
     self->cpp_obj->attachPort(mp_obj_get_uint(port_num), lpf2_port_shared(native_port));
     mp_obj_list_append(self->attached_ports, port);
     return mp_const_none;

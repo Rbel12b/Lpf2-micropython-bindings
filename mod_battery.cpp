@@ -5,6 +5,9 @@ extern "C" {
 
 #include "mod_types.h"
 #include "Lpf2/Battery.hpp"
+#include "PyBridge.h"
+
+#include <atomic>
 
 extern "C" {
 
@@ -59,8 +62,36 @@ MP_DEFINE_CONST_FUN_OBJ_0(lpf2_battery_get_percent_obj, lpf2_battery_get_percent
 
 MP_REGISTER_ROOT_POINTER(mp_obj_t lpf2_battery_percent_cb);
 
+// Others than Python ask too, e.g. the hub's main task for its status light. They
+// get the last answer, and one is asked for on MicroPython's task (see PyBridge).
+static std::atomic<uint8_t> s_percent = 0;
+static std::atomic<bool> s_percentWanted = false;
+
+static mp_obj_t lpf2_battery_ask_percent(mp_obj_t unused)
+{
+    (void)unused;
+    s_percentWanted = false;
+    if (lpf2_python_runs())
+        (void)Lpf2::Battery::getPercent(); // calls the trampoline, now in Python
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(lpf2_battery_ask_percent_obj, lpf2_battery_ask_percent);
+
 static uint8_t lpf2_battery_percent_trampoline(uint16_t mV, uint16_t vmin, uint16_t vmax)
 {
+    if (!lpf2_python_runs())
+    {
+        // The function belongs to a program that has ended.
+        Lpf2::Battery::setPercentFunc(nullptr);
+        return Lpf2::Battery::getPercent();
+    }
+    if (!PyBridge::inPython())
+    {
+        if (!s_percentWanted.exchange(true) &&
+            !mp_sched_schedule(MP_OBJ_FROM_PTR(&lpf2_battery_ask_percent_obj), mp_const_none))
+            s_percentWanted = false; // asked again the next time
+        return s_percent;
+    }
     mp_obj_t cb = MP_STATE_PORT(lpf2_battery_percent_cb);
     if (cb == MP_OBJ_NULL || cb == mp_const_none) {
         return 0;
@@ -74,6 +105,7 @@ static uint8_t lpf2_battery_percent_trampoline(uint16_t mV, uint16_t vmin, uint1
     int v = mp_obj_get_int(res);
     if (v < 0) v = 0;
     if (v > 100) v = 100;
+    s_percent = (uint8_t)v;
     return (uint8_t)v;
 }
 

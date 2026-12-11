@@ -22,16 +22,23 @@ static inline mp_obj_t lpf2_cast_to_native_base(mp_obj_t obj, const mp_obj_type_
 {
     while (true) {
         const mp_obj_type_t *type = mp_obj_get_type(obj);
+        if (mp_obj_is_instance_type(type)) {
+            // An instance of a Python class. Its type leads to native_type as
+            // well, but the native struct is the object inside of it (there
+            // is at most one; none if no base class is native).
+            if (!mp_obj_is_subclass_fast(MP_OBJ_FROM_PTR(type), MP_OBJ_FROM_PTR(native_type))) {
+                return MP_OBJ_NULL;
+            }
+            obj = ((mp_obj_instance_t *)MP_OBJ_TO_PTR(obj))->subobj[0];
+            continue;
+        }
         for (const mp_obj_type_t *t = type; t != NULL;
              t = (const mp_obj_type_t *)MP_OBJ_TYPE_GET_SLOT_OR_NULL(t, parent)) {
             if (t == native_type) {
                 return obj;
             }
         }
-        if (!mp_obj_is_instance_type(type)) {
-            return MP_OBJ_NULL;
-        }
-        obj = ((mp_obj_instance_t *)MP_OBJ_TO_PTR(obj))->subobj[0];
+        return MP_OBJ_NULL;
     }
 }
 
@@ -189,7 +196,8 @@ typedef struct _mp_obj_lpf2_port_t
     Lpf2::Port *cpp_obj = nullptr;
     std::shared_ptr<Lpf2::Port> *shared = nullptr;
     bool is_trampoline = false;
-    mp_obj_t parent_ref; // keeps the parent wrapper (hub / expander) alive, for identity of cached wrappers
+    mp_obj_t parent_ref; // keeps the parent wrapper (hub / expander) alive, for identity of cached wrappers;
+                         // with is_trampoline: the instance of the Python subclass, once known
 } mp_obj_lpf2_port_t;
 extern const mp_obj_type_t lpf2_port_type;
 extern const mp_obj_type_t lpf2_local_port_type;
@@ -249,7 +257,16 @@ typedef struct _mp_obj_lpf2_virtual_device_t
     std::shared_ptr<Lpf2::Virtual::Device> *shared = nullptr; // this wrapper's share; freed in __del__
     mp_obj_t descriptor_ref; // keeps DeviceDescriptor alive (GenericDevice holds a reference)
     mp_obj_t write_data_cb;  // optional Python writeData callback
+    mp_obj_t instance_ref;   // the instance of the Python subclass, once known
 } mp_obj_lpf2_virtual_device_t;
+
+/**
+ * Tell the native object inside of an instance of a Python subclass who it
+ * belongs to, so that calls from C++ go to the overrides (see PyBridge). Called
+ * wherever such a port or device is handed to C++. Nothing happens for others.
+ */
+void lpf2_virtual_device_bind(mp_obj_t device);
+void lpf2_port_bind(mp_obj_t port);
 extern const mp_obj_type_t lpf2_virtual_device_type;
 
 #if CONFIG_BT_NIMBLE_ENABLED
@@ -417,7 +434,7 @@ static inline void lpf2_port_release(mp_obj_t native_port)
     if (p->cpp_obj)
         lpf2_reg_remove<Lpf2::Port>(p->cpp_obj);
     if (p->is_trampoline)
-        static_cast<PortTrampoline *>(p->cpp_obj)->self = MP_OBJ_NULL;
+        static_cast<PortTrampoline *>(p->cpp_obj)->orphan();
     delete p->shared;
     p->shared = nullptr;
     p->cpp_obj = nullptr;

@@ -49,7 +49,7 @@ class device:
         """Publish a new value (as raw bytes) for ``mode`` — like a sensor reporting a reading."""
         ...
     def setWriteDataCallback(self, cb: object) -> None:
-        """Run ``cb(mode, data, userData)`` whenever raw data is sent to the device."""
+        """Run ``cb(mode, data)`` whenever raw data is sent to the device."""
         ...
     def startPower(self, pw: int) -> None:
         """Called when someone sets the motor power (-100..100). Default: print it to the log."""

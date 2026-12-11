@@ -78,7 +78,8 @@ class battery:
         """Use your own function to turn a voltage into a percentage.
 
         ``fn(mV, vmin, vmax)`` must return 0..100. Pass ``None`` to go back
-        to the default (a straight line between empty and full).
+        to the default (a straight line between empty and full), which also
+        happens when your program ends.
         """
         ...
     @staticmethod
@@ -196,14 +197,18 @@ class mode:
     """Latest raw payload for this mode."""
 
 class version:
-    """A version number made of Major.Minor.Bugfix.Build."""
-    Build: int
+    """A version number made of major.minor.bugfix.build.
+
+    The versions of a :class:`device_descriptor` are copies: fill in a version
+    first, then assign it.
+    """
+    build: int
     """Build number."""
-    Major: int
+    major: int
     """Major version."""
-    Minor: int
+    minor: int
     """Minor version."""
-    Bugfix: int
+    bugfix: int
     """Bugfix version."""
 
 class port:
@@ -216,8 +221,22 @@ class port:
     so you just read the values.
 
     Speeds and powers go from -100 to 100: the sign picks the direction.
+
+    Advanced: make your own kind of port with a class based on this one, for
+    example to let a LEGO app (:class:`hub_emulation`) drive something. Write
+    :meth:`startPower`, :meth:`writeData`, :meth:`update` ... to decide what
+    happens; what you leave out does nothing. ``update()`` is then called many
+    times per second while your program runs. Your class needs this::
+
+        def __init__(self):
+            super().__init__()
+
+    It may also have ``deviceConnected()`` (return ``True`` while something is
+    plugged in) and ``activeModes()`` (see :meth:`getActiveModes`). To pretend
+    that a certain LEGO device is plugged in, use :class:`lpf2.virtual.port`.
     """
 
+    def __init__(self) -> None: ...
     def init(self) -> None:
         """Advanced: one-time setup hook. Does nothing by default."""
         ...

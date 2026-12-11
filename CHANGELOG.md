@@ -4,6 +4,29 @@ Versions match the [`Lpf2`](https://github.com/Rbel12b/Lpf2) library: bindings
 `X.Y.Z` are built and tested against Lpf2 `X.Y.Z`. The version is in
 `lpf2_mp_version.h` and readable from Python as `lpf2.__version__`.
 
+## 3.1.0.1 - 2026-12-11
+
+- Fixed: a Python subclass of `virtual.device` could not be attached to a port
+  (`RuntimeError: device not available`, or a crash): its instance was taken
+  for the native object inside of it. The same for every argument that accepts
+  subclasses.
+- Fixed: the methods such a subclass overrides were never called.
+- Fixed: a Python subclass of `lpf2.port` restarted the hub, and so did a plain
+  `lpf2.port()`. Its overrides are called now; what it does not override does
+  nothing. It has to call `super().__init__()` in an `__init__()` of its own, or
+  be given to `attachPort()`.
+- Overrides now run on MicroPython's main task, also when the call comes from
+  another one (port polling, `hub_emulation`, `emulated_port`): those ran Python
+  code without the GIL. They are called only while Python code runs, an exception
+  is printed at most once a second, and one that stops the program stops the
+  overrides of that object too.
+- Fixed: `battery.setPercentFunc()` with a Python function restarted the hub, for
+  the same reason. The function is in use until the program ends.
+- `writeData()`, `setMode()` and `setModeCombo()` overrides and the function of
+  `setWriteDataCallback()` may return nothing, which means 0 (worked).
+- Stubs: the fields of `lpf2.version` are `major`, `minor`, `bugfix` and
+  `build`, in lower case, as they have always been in the module.
+
 ## 3.1.0 — 2026-12-06
 
 Requires Lpf2 3.1.0.

@@ -98,6 +98,7 @@ static mp_obj_t lpf2_emulated_port_attach_device(mp_obj_t self_in, mp_obj_t devi
         mp_raise_TypeError(MP_ERROR_TEXT("expected virtual device"));
     // Remove from auto-update registry: EmulatedPort::update() drives device->update() itself.
     lpf2_reg_remove<Lpf2::Virtual::Device>(dev->get());
+    lpf2_virtual_device_bind(device_in);
     self->cpp_obj->attachDevice(*dev);
     self->device_ref = device_in;
     return mp_const_none;
