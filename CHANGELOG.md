@@ -4,6 +4,21 @@ Versions match the [`Lpf2`](https://github.com/Rbel12b/Lpf2) library: bindings
 `X.Y.Z` are built and tested against Lpf2 `X.Y.Z`. The version is in
 `lpf2_mp_version.h` and readable from Python as `lpf2.__version__`.
 
+## 3.2.0.1 — 2026-12-30
+
+- New `lpf2.remote` module with the class `port` (not on chips without
+  Bluetooth). It was in the sources, but never registered. `hub.getPort()` now
+  returns objects of this class instead of `lpf2.port`; it is a subclass, so
+  `isinstance(p, lpf2.port)` is still true.
+- `tools/gen_enums.py --check` works without the private Lpf2-ext: it leaves out
+  the enum from there.
+- Stubs, now compared with the bindings by the firmware's `tools/check_stubs.py`:
+  - New: `pos_handoff_deg`, the masks, combos and capabilities of
+    `device_descriptor`, `devices.color_sensor.getAmbientLight()`.
+  - `getRGB()` returns three values, not four.
+  - `attachDevice()` also takes a `virtual_port_expander_device`, which is no
+    subclass of `virtual.device`.
+
 ## 3.2.0 — 2026-12-30
 
 Requires Lpf2 3.2.0.

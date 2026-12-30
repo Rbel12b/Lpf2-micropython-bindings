@@ -7,9 +7,10 @@ gadget, or put it behind a port expander.
 """
 
 from __future__ import annotations
-from typing import Sequence
+from typing import Sequence, Union
 from lpf2 import port as _port
 from lpf2 import device_descriptor
+from lpf2.port_expander import virtual_port_expander_device as _virtual_port_expander_device
 
 class port(_port):
     """A pretend port that holds a pretend :class:`device`.
@@ -20,7 +21,7 @@ class port(_port):
     hub-LED descriptor), not your pretend device itself.
     """
 
-    def attachDevice(self, device: device) -> None:
+    def attachDevice(self, device: Union[device, _virtual_port_expander_device]) -> None:
         """Put ``device`` into this port (replacing any device already there).
 
         ``device`` is a :class:`device` or a

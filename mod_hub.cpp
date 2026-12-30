@@ -151,7 +151,7 @@ DEFINE_HUB_METHOD(get_port, (mp_obj_t self_in, mp_obj_t port_num_in)
         return mp_const_none;
     }
     mp_obj_lpf2_port_t *o = (mp_obj_lpf2_port_t *)m_malloc_with_finaliser(sizeof(mp_obj_lpf2_port_t));
-    o->base.type = &lpf2_port_type;
+    o->base.type = &lpf2_remote_port_type;
     o->cpp_obj = p.get();
     o->shared = new std::shared_ptr<Lpf2::Port>(std::move(p)); // outlives the Hub safely (inert)
     o->is_trampoline = false;
@@ -247,8 +247,6 @@ MP_DEFINE_CONST_OBJ_TYPE(
 );
 
 // Remote::Port — non-constructible subclass of lpf2.port; minted by Hub.getPort()
-extern const mp_obj_dict_t lpf2_port_locals_dict;
-
 MP_DEFINE_CONST_OBJ_TYPE(
     lpf2_remote_port_type,
     MP_QSTR_remote_port,

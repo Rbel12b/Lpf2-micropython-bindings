@@ -11,6 +11,9 @@ Written files (never edit them):
     gen_enums.py             write the files
     gen_enums.py --check     write nothing, exit 1 if a file is out of date
 
+Lpf2-ext is a private repository. Without it, --check says so and leaves out the
+one enum from there; writing needs it.
+
 A new enumerator is exported unless MODULES leaves it out. Only the Python
 standard library is needed.
 """
@@ -21,6 +24,7 @@ import sys
 import textwrap
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parent.parent
 LWP = "Lpf2/LWPConst.hpp"
@@ -92,7 +96,11 @@ Use them like ``hub.led.setColorIdx(color.RED)`` after
     Module(
         "hub_property",
         "HubPropertyType",
-        "Facts you can ask a connected LEGO hub about, with :meth:`lpf2.hub.getHubPropStr`.",
+        """\
+Facts you can ask a connected LEGO hub about, with :meth:`lpf2.hub.getHubPropStr`.
+
+Missing on boards without Bluetooth (ESP32-S2, ESP32-P4).
+""",
         leave_out=("END",),
         guard="CONFIG_BT_NIMBLE_ENABLED",
         notes={"BATTERY_TYPE": "See :mod:`lpf2.battery_type`."},
@@ -252,16 +260,25 @@ def cpp_text(tables):
     return "\n".join(out) + "\n"
 
 
-def generate(includes):
+def generate(includes, optional=()):
+    """{path: text} of all files. Without a header in `optional`, its stubs are left out."""
+    stubs = ROOT / "stubs" / "lpf2"
     sources = {}
     for header in {m.header for m in MODULES}:
         path = next((d / header for d in includes if (d / header).is_file()), None)
+        if path is None and header in optional:
+            print(f"{header} is not there: its enums are not compared")
+            continue
         if path is None:
             raise GenError(f"{header} not found in {', '.join(map(str, includes))}")
         sources[header] = path.read_text(encoding="utf-8")
 
     tables = []
     for module in MODULES:
+        if module.header not in sources:  # the binding table still has to fit the stub
+            stub = (stubs / (module.name.replace(".", "/") + ".pyi")).read_text(encoding="utf-8")
+            tables.append((module, [SimpleNamespace(name=n) for n in re.findall(r"^(\w+): int", stub, re.M)]))
+            continue
         found = parse_enum(sources[module.header], module.enum.split("::")[-1], module.header)
         names = {e.name for e in found}
         for name in (*module.leave_out, *module.notes):
@@ -274,9 +291,10 @@ def generate(includes):
                 raise GenError(f"{module.header}: {module.enum}::{e.name} = {e.value} does not fit into 8 bits")
         tables.append((module, exported))
 
-    stubs = ROOT / "stubs" / "lpf2"
     files = {ROOT / "mod_enums.cpp": cpp_text(tables)}
     for module, enumerators in tables:
+        if module.header not in sources:
+            continue
         files[stubs / (module.name.replace(".", "/") + ".pyi")] = stub_text(module, enumerators)
     for package, doc in PACKAGES.items():
         files[stubs / package / "__init__.pyi"] = package_text(package, doc)
@@ -291,7 +309,8 @@ def main():
     parser.add_argument("--lpf2-ext", type=Path, default=lib / "Lpf2-ext", help="folder of Lpf2-ext")
     args = parser.parse_args()
     try:
-        files = generate([args.lpf2 / "include", args.lpf2_ext / "include"])
+        files = generate([args.lpf2 / "include", args.lpf2_ext / "include"],
+                         optional=[EXPANDER] if args.check else [])
     except GenError as e:
         print(f"gen_enums.py: {e}", file=sys.stderr)
         return 1

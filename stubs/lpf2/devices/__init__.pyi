@@ -107,8 +107,11 @@ class color_sensor:
     def getReflectivity(self) -> float:
         """How much light bounces back from the surface, 0..100 %. White paper is high, black is low."""
         ...
-    def getRGB(self) -> tuple[int, int, int, int]:
-        """How much red, green and blue it sees, plus overall brightness: ``r, g, b, i = sensor.getRGB()``."""
+    def getAmbientLight(self) -> float:
+        """How bright the surroundings are, 0..100 %."""
+        ...
+    def getRGB(self) -> tuple[int, int, int]:
+        """How much red, green and blue it sees: ``r, g, b = sensor.getRGB()``."""
         ...
     def getHSV(self) -> tuple[int, int, int]:
         """The color as hue (0..360, the color wheel angle), saturation (0..100) and value/brightness: ``h, s, v = sensor.getHSV()``."""

@@ -200,6 +200,8 @@ typedef struct _mp_obj_lpf2_port_t
                          // with is_trampoline: the instance of the Python subclass, once known
 } mp_obj_lpf2_port_t;
 extern const mp_obj_type_t lpf2_port_type;
+extern const mp_obj_type_t lpf2_remote_port_type;
+extern const mp_obj_dict_t lpf2_port_locals_dict;
 extern const mp_obj_type_t lpf2_local_port_type;
 
 #if CONFIG_BT_NIMBLE_ENABLED
@@ -466,6 +468,9 @@ LPF2_MOD_EXTERN(port_num);
 LPF2_MOD_EXTERN(port_expander_port_num);
 LPF2_MOD_EXTERN(motor_setting);
 LPF2_MOD_EXTERN(battery);
+#if CONFIG_BT_NIMBLE_ENABLED
+LPF2_MOD_EXTERN(remote);
+#endif
 
 LPF2_DEFINE_PORT_METHOD_OBJ_EXTERN(update);
 LPF2_DEFINE_PORT_METHOD_OBJ_EXTERN(init);

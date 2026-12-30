@@ -70,6 +70,7 @@ LPF2_DEFINE_MOD_WITH_GLOB_ATTR_USED(lpf2,
     LPF2_GET_LPF2_MOD_REG(battery),
 #if CONFIG_BT_NIMBLE_ENABLED
     LPF2_GET_LPF2_MOD_REG(hub_property),
+    LPF2_GET_LPF2_MOD_REG(remote),
 #endif
     LPF2_GET_LPF2_MOD_REG(local),
     LPF2_GET_LPF2_MOD_REG(virtual),

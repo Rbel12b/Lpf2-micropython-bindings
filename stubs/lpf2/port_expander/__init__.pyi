@@ -8,9 +8,8 @@ pretend one.
 from __future__ import annotations
 from lpf2 import port as _port
 from lpf2.port_expander import port_num as port_num
-from lpf2.virtual import device as _virtual_device
 
-class virtual_port_expander_device(_virtual_device):
+class virtual_port_expander_device:
     """Advanced: a pretend port expander that combines up to four ports into one.
 
     Add ports with :meth:`attachPort`, then put it into a

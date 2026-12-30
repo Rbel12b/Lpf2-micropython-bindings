@@ -6,8 +6,9 @@ They work exactly like :class:`lpf2.port`, plus a few extras such as
 
 from lpf2 import port as _port
 from lpf2 import mode
+from lpf2.port_expander import virtual_port_expander_device as _virtual_port_expander_device
 from lpf2.virtual import device as _virtual_device
-from typing import Optional, Sequence
+from typing import Optional, Sequence, Union
 
 class port(_port):
     """A physical port on your hub, like ``hub.ports.A``.
@@ -199,7 +200,7 @@ class emulated_port:
         """``True`` if set up for an EV3 (see :meth:`setSlowEnumeration`)."""
         ...
 
-    def attachDevice(self, device: _virtual_device) -> None:
+    def attachDevice(self, device: Union[_virtual_device, _virtual_port_expander_device]) -> None:
         """Choose the pretend device the other hub will see — a :class:`lpf2.virtual.device` or a port expander.
 
         The port keeps ``device`` alive while it is attached.

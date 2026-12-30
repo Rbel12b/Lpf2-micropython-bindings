@@ -21,6 +21,7 @@ from lpf2 import color as color
 from lpf2 import local as local
 from lpf2 import virtual as virtual
 from lpf2 import devices as devices
+from lpf2 import remote as remote
 from lpf2 import port_expander as port_expander
 
 __version__: str
@@ -135,6 +136,8 @@ class _motor_settings:
     """Deadband (deg) below which position error is treated as zero."""
     pos_decel_mdps2: float
     """Position-loop deceleration limit in mdeg/s^2."""
+    pos_handoff_deg: float
+    """How close to the target (deg) the position loop takes over from the speed loop."""
     breakaway_pct: float
     """Extra power (%) added on startup to overcome static friction."""
     kinetic_floor_pct: float
@@ -445,8 +448,18 @@ class device_descriptor:
 
     Used together with :class:`lpf2.virtual.device`.
     """
+    type: int
+    """What kind of device it pretends to be (see :mod:`lpf2.device_type`)."""
     modes: list[mode]
     """List of mode descriptors, indexed by mode number."""
+    combos: list[int]
+    """The mode combinations it offers, each a bitmask (bit N = mode N)."""
+    inModesMask: int
+    """Bitmask of modes that produce values (bit N = mode N)."""
+    outModesMask: int
+    """Bitmask of modes that accept values (bit N = mode N)."""
+    caps: int
+    """Capability bitmask, see :meth:`port.getCapabilities`."""
     fwVersion: version
     """Firmware version reported by the device."""
     hwVersion: version
@@ -459,8 +472,7 @@ class hub:
     and :meth:`infoReady` are ``True``, then use :meth:`getPort` to
     control its motors and sensors — just like your own ports.
 
-    Not available on boards without Bluetooth (ESP32-S2, ESP32-P4), nor
-    are :mod:`lpf2.remote` and :mod:`lpf2.hub_property` there.
+    Missing on boards without Bluetooth (ESP32-S2, ESP32-P4).
     """
 
     def __init__(self) -> None: ...
@@ -515,7 +527,7 @@ class hub:
     def getHubPropStr(self, prop_id: int) -> str:
         """One fact about the other hub as text, e.g. its firmware version (see :mod:`lpf2.hub_property`)."""
         ...
-    def getPort(self, port_num: int) -> Optional[port]:
+    def getPort(self, port_num: int) -> Optional[remote.port]:
         """One of the other hub's ports, or ``None`` if it doesn't exist.
 
         Port numbers depend on the hub type — see :mod:`lpf2.port_num`, e.g.
@@ -544,7 +556,7 @@ class hub_emulation:
     Set it up first (name, battery…), choose which ports the app may use
     with :meth:`attachPort`, then call :meth:`start`.
 
-    Not available on boards without Bluetooth (ESP32-S2, ESP32-P4).
+    Missing on boards without Bluetooth (ESP32-S2, ESP32-P4).
     """
 
     def start(self) -> None:

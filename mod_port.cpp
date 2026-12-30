@@ -528,7 +528,7 @@ static const mp_rom_map_elem_t lpf2_port_locals_table[] = {
     {MP_ROM_QSTR(MP_QSTR_rawToSpeed), MP_ROM_PTR(&LPF2_GET_PORT_METHOD_OBJ(raw_to_speed))},
 };
 
-static MP_DEFINE_CONST_DICT(lpf2_port_locals_dict, lpf2_port_locals_table);
+MP_DEFINE_CONST_DICT(lpf2_port_locals_dict, lpf2_port_locals_table);
 
 MP_DEFINE_CONST_OBJ_TYPE(
     lpf2_port_type,
