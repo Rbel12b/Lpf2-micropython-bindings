@@ -459,7 +459,7 @@ class device_descriptor:
     outModesMask: int
     """Bitmask of modes that accept values (bit N = mode N)."""
     caps: int
-    """Capability bitmask, see :meth:`port.getCapabilities`."""
+    """Capability bitmask, see :meth:`lpf2.port.getCapabilities`."""
     fwVersion: version
     """Firmware version reported by the device."""
     hwVersion: version

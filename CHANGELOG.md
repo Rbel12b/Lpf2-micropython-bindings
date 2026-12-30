@@ -4,6 +4,14 @@ Versions match the [`Lpf2`](https://github.com/Rbel12b/Lpf2) library: bindings
 `X.Y.Z` are built and tested against Lpf2 `X.Y.Z`. The version is in
 `lpf2_mp_version.h` and readable from Python as `lpf2.__version__`.
 
+## 3.2.0.2 — 2026-12-30
+
+Only texts of the stubs changed.
+
+- `devices`: which modes only take values, the ranges of light and HSV values,
+  and `color_distance_sensor.MODE_RGB` had the text of `getRgb()`.
+- `:meth:` and `:class:` references that led nowhere.
+
 ## 3.2.0.1 — 2026-12-30
 
 - New `lpf2.remote` module with the class `port` (not on chips without

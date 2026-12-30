@@ -95,7 +95,7 @@ class color_sensor:
     MODE_AMBI: int = 2
     """Mode number: surrounding light (0..100 %)."""
     MODE_LIGHT: int = 3
-    """Mode number: the sensor's own lights."""
+    """Mode number: the sensor's own lights (only takes values)."""
     MODE_RGB: int = 5
     """Mode number: red, green, blue and brightness."""
     MODE_HSV: int = 6
@@ -114,7 +114,7 @@ class color_sensor:
         """How much red, green and blue it sees: ``r, g, b = sensor.getRGB()``."""
         ...
     def getHSV(self) -> tuple[int, int, int]:
-        """The color as hue (0..360, the color wheel angle), saturation (0..100) and value/brightness: ``h, s, v = sensor.getHSV()``."""
+        """The color as hue (0..360, the color wheel angle), saturation (0..100) and value/brightness (0..360): ``h, s, v = sensor.getHSV()``."""
         ...
     def setLight(self, l1: int, l2: int, l3: int) -> None:
         """Set the brightness of the sensor's three lights, each 0..100 %."""
@@ -133,7 +133,7 @@ class distance_sensor:
     """The Technic Distance Sensor (the one with two "eyes"): measures how far away things are."""
 
     MODE_LIGHT: int = 5
-    """Mode number: the lights around the eyes."""
+    """Mode number: the lights around the eyes (only takes values)."""
 
     def setLight(self, l1: int, l2: int, l3: int, l4: int) -> None:
         """Set the brightness of the four lights around the eyes, each 0..100 %."""
@@ -152,22 +152,22 @@ class distance_sensor:
         ...
 
 class color_distance_sensor:
-    """The BOOST Color & Distance Sensor: sees colors and roughly how far away things are."""
+    """The BOOST Color & Distance Sensor, which also fits WeDo 2.0: sees colors and roughly how far away things are."""
 
     MODE_COLOR: int = 0
     """Mode number: detected color."""
     MODE_DIST: int = 1
-    """Mode number: distance."""
+    """Mode number: distance (cm)."""
     MODE_REFLT: int = 3
-    """Mode number: reflected light."""
+    """Mode number: reflected light (0..100 %)."""
     MODE_AMBI: int = 4
-    """Mode number: surrounding light."""
+    """Mode number: surrounding light (0..100 %)."""
     MODE_LED: int = 5
-    """Mode number: the sensor's light color."""
+    """Mode number: the sensor's light color (only takes values)."""
     MODE_RGB: int = 6
-    """Red, green and blue amounts: ``r, g, b = sensor.getRgb()``."""
+    """Mode number: red, green and blue."""
     MODE_IR: int = 7
-    """Mode number: infrared remote-control signals."""
+    """Mode number: infrared signals for LEGO Power Functions (only takes values)."""
 
     def getColorIdx(self) -> int:
         """The color it sees, as a number from :mod:`lpf2.color` (e.g. compare with ``color.RED``)."""

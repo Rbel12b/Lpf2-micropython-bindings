@@ -5,7 +5,7 @@ They work exactly like :class:`lpf2.port`, plus a few extras such as
 """
 
 from lpf2 import port as _port
-from lpf2 import mode
+import lpf2
 from lpf2.port_expander import virtual_port_expander_device as _virtual_port_expander_device
 from lpf2.virtual import device as _virtual_device
 from typing import Optional, Sequence, Union
@@ -20,7 +20,7 @@ class port(_port):
 
         For example LEGO MINDSTORMS EV3 motors:
         ``hub.ports.A.forceDeviceType(device_type.EV3_LARGE_MOTOR)``, then
-        drive them with :meth:`startPower`. Call :meth:`enable` to go back to
+        drive them with :meth:`startPower`. Call :meth:`~lpf2.port.enable` to go back to
         detecting devices automatically.
         """
         ...
@@ -124,8 +124,8 @@ class port(_port):
     def getViewCount(self) -> int:
         """Number of modes the device would show in the LEGO app."""
         ...
-    def getMode(self, num: int) -> Optional[mode]:
-        """:class:`mode` descriptor for mode ``num`` or ``None``."""
+    def getMode(self, num: int) -> Optional[lpf2.mode]:
+        """:class:`lpf2.mode` descriptor for mode ``num`` or ``None``."""
         ...
     def getModeComboCount(self) -> int:
         """Number of active mode-combo entries."""
