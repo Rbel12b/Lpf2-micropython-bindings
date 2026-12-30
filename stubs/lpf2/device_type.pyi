@@ -1,7 +1,7 @@
 """Numbers for each kind of LEGO device.
 
 Compare with :meth:`lpf2.port.getDeviceType` to find out what's plugged
-in, e.g. ``if hub.ports.A.getDeviceType() == device_type.TECHNIC_LARGE_MOTOR:``.
+in, e.g. ``if hub.ports.A.getDeviceType() == device_type.TECHNIC_LARGE_LINEAR_MOTOR:``.
 """
 
 UNKNOWNDEVICE: int = 0
