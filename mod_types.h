@@ -463,6 +463,7 @@ LPF2_MOD_EXTERN(battery_type);
 LPF2_MOD_EXTERN(alerts);
 LPF2_MOD_EXTERN(button_state);
 LPF2_MOD_EXTERN(port_num);
+LPF2_MOD_EXTERN(port_expander_port_num);
 LPF2_MOD_EXTERN(motor_setting);
 LPF2_MOD_EXTERN(battery);
 

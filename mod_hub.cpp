@@ -262,23 +262,4 @@ LPF2_DEFINE_MOD_WITH_GLOB(remote,
     { MP_ROM_QSTR(MP_QSTR_port), MP_ROM_PTR(&lpf2_remote_port_type) }
 );
 
-// lpf2.hub_property enum module
-LPF2_DEFINE_MOD_WITH_GLOB(hub_property,
-    LPF2_REG(ADVERTISING_NAME,        Lpf2::HubPropertyType::ADVERTISING_NAME),
-    LPF2_REG(BUTTON,                  Lpf2::HubPropertyType::BUTTON),
-    LPF2_REG(FW_VERSION,              Lpf2::HubPropertyType::FW_VERSION),
-    LPF2_REG(HW_VERSION,              Lpf2::HubPropertyType::HW_VERSION),
-    LPF2_REG(RSSI,                    Lpf2::HubPropertyType::RSSI),
-    LPF2_REG(BATTERY_VOLTAGE,         Lpf2::HubPropertyType::BATTERY_VOLTAGE),
-    LPF2_REG(BATTERY_TYPE,            Lpf2::HubPropertyType::BATTERY_TYPE),
-    LPF2_REG(MANUFACTURER_NAME,       Lpf2::HubPropertyType::MANUFACTURER_NAME),
-    LPF2_REG(RADIO_FIRMWARE_VERSION,  Lpf2::HubPropertyType::RADIO_FIRMWARE_VERSION),
-    LPF2_REG(LEGO_WIRELESS_PROTOCOL_VERSION, Lpf2::HubPropertyType::LEGO_WIRELESS_PROTOCOL_VERSION),
-    LPF2_REG(SYSTEM_TYPE_ID,          Lpf2::HubPropertyType::SYSTEM_TYPE_ID),
-    LPF2_REG(HW_NETWORK_ID,           Lpf2::HubPropertyType::HW_NETWORK_ID),
-    LPF2_REG(PRIMARY_MAC_ADDRESS,     Lpf2::HubPropertyType::PRIMARY_MAC_ADDRESS),
-    LPF2_REG(SECONDARY_MAC_ADDRESS,   Lpf2::HubPropertyType::SECONDARY_MAC_ADDRESS),
-    LPF2_REG(HARDWARE_NETWORK_FAMILY, Lpf2::HubPropertyType::HARDWARE_NETWORK_FAMILY)
-);
-
 } // extern "C"

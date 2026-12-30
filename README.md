@@ -9,7 +9,7 @@ Provides the `lpf2` module: local + virtual ports, hub emulation, device descrip
 - MicroPython source tree (ESP-IDF port), cloned as a sibling
 - The [`Lpf2`](https://github.com/Rbel12b/Lpf2) C++ library, cloned as a sibling.
 
-  The bindings version matches the Lpf2 library version they are built against: use the same release/tag of both (for example Lpf2 `v3.1.0` with bindings `v3.1.0`). The version lives in `lpf2_mp_version.h` (`LPF2_MP_VERSION`), is readable at runtime as `lpf2.__version__`, and changes are listed in [CHANGELOG.md](CHANGELOG.md).
+  The bindings version matches the Lpf2 library version they are built against: use the same release/tag of both (for example Lpf2 `v3.2.0` with bindings `v3.2.0`). The version lives in `lpf2_mp_version.h` (`LPF2_MP_VERSION`), is readable at runtime as `lpf2.__version__`, and changes are listed in [CHANGELOG.md](CHANGELOG.md).
 - ESP-IDF 5.5.x
 
 ## Use as a Git submodule
@@ -91,6 +91,8 @@ lpf2
 ```
 
 Keep stubs in sync when adding or changing Python-facing APIs.
+
+The enum modules (`lpf2.device_type`, `lpf2.color`, `lpf2.port_num.*`, ...) are generated: `tools/gen_enums.py` reads the enums of Lpf2 (`LWPConst.hpp`) and Lpf2-ext (`PortExpander/Const.hpp`) and writes `mod_enums.cpp` and their stubs. The text behind an enumerator (`NAME = 1, ///< Text.`) becomes its Python documentation. Run it after a change of these enums; `--check` only reports files that are out of date. `--lpf2` and `--lpf2-ext` name the folders of the libraries if they are not in `../../lib`.
 
 ## License
 

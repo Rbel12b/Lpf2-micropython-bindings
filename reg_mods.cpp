@@ -47,14 +47,6 @@ LPF2_DEFINE_MOD_WITH_GLOB(devices,
 );
 
 #if LPF2_HAS_PORT_EXPANDER
-/* --- lpf2.port_expander.port_num --- */
-LPF2_DEFINE_MOD_WITH_GLOB_STATIC(port_expander_port_num,
-    { MP_ROM_QSTR(MP_QSTR_A), MP_ROM_INT((uint8_t)Lpf2::PortExpander::PortNum::A) },
-    { MP_ROM_QSTR(MP_QSTR_B), MP_ROM_INT((uint8_t)Lpf2::PortExpander::PortNum::B) },
-    { MP_ROM_QSTR(MP_QSTR_C), MP_ROM_INT((uint8_t)Lpf2::PortExpander::PortNum::C) },
-    { MP_ROM_QSTR(MP_QSTR_D), MP_ROM_INT((uint8_t)Lpf2::PortExpander::PortNum::D) }
-);
-
 /* --- lpf2.port_expander --- */
 LPF2_DEFINE_MOD_WITH_GLOB(port_expander,
     LPF2_GET_LPF2_TYPE_REG(virtual_port_expander_device),

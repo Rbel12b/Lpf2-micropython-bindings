@@ -4,6 +4,19 @@ Versions match the [`Lpf2`](https://github.com/Rbel12b/Lpf2) library: bindings
 `X.Y.Z` are built and tested against Lpf2 `X.Y.Z`. The version is in
 `lpf2_mp_version.h` and readable from Python as `lpf2.__version__`.
 
+## 3.2.0 — 2026-12-30
+
+Requires Lpf2 3.2.0.
+
+- Renamed `alerts.OVER_POWER_CONITION` to `OVER_POWER_CONDITION`. The old spelling
+  is gone.
+- New `hub_type.INVENTOR_HUB` (8), which `hub.getHubType()` could already return.
+- `mod_enums.cpp` and the stubs of the enum modules are generated from the C++
+  headers by `tools/gen_enums.py`. No other name or value changed.
+- Stubs: `TECHNIC_MEDIUM_ANGULAR_MOTOR` and `TECHNIC_LARGE_ANGULAR_MOTOR` are the
+  SPIKE Prime motors, not Control+ ones; `SIMPLE_MEDIUM_LINEAR_MOTOR` is the
+  WeDo 2.0 motor; ports A and B of the Move Hub are its built-in motors.
+
 ## 3.1.0.1 - 2026-12-11
 
 - Fixed: a Python subclass of `virtual.device` could not be attached to a port
