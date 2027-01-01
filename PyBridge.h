@@ -13,7 +13,8 @@ extern "C" {
 /**
  * Link from a C++ object to the Python subclass it was made from. Base of the
  * trampolines (PortTrampoline, VirtualDeviceTrampoline), whose virtual methods
- * go to the Python overrides.
+ * go to the Python overrides. Also used for the callbacks of a simple_hub, which
+ * only needs the way to MicroPython's main task.
  *
  * - The native MicroPython object does not know the instance of the Python class
  *   around it: that has to be told with bind(). Without it, and for methods that
@@ -94,6 +95,20 @@ protected:
     mp_obj_t tryRun(Call<N> &call) const { return tryRunMethod(call.name, N, call.dest); }
     /** A method that returns nothing means "worked". */
     static int toResult(mp_obj_t ret) { return ret == mp_const_none ? 0 : mp_obj_get_int(ret); }
+
+    /** Runs `f`, which may raise; an exception is printed as by tryRun(). */
+    template <typename F>
+    void attempt(F &&f) const
+    {
+        nlr_buf_t nlr;
+        if (nlr_push(&nlr) == 0)
+        {
+            f();
+            nlr_pop();
+        }
+        else
+            report(MP_OBJ_FROM_PTR(nlr.ret_val));
+    }
 
     /** Queues a call. The oldest is dropped when Python does not keep up. */
     void defer(std::function<void()> call);

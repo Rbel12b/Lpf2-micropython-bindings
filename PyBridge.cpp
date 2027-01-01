@@ -150,16 +150,7 @@ void PyBridge::makeCalls(bool allowed)
     if (!allowed)
         return;
     for (auto &call : calls)
-    {
-        nlr_buf_t nlr;
-        if (nlr_push(&nlr) == 0)
-        {
-            call();
-            nlr_pop();
-        }
-        else
-            report(MP_OBJ_FROM_PTR(nlr.ret_val));
-    }
+        attempt(call);
     if (wanted)
         poll();
 }

@@ -567,7 +567,7 @@ class _button:
         """Call ``callback()`` when the button is let go. ``None`` removes the callback."""
         ...
     def isPressed(self) -> bool:
-        """``True`` while the button is held, as of the last :meth:`simple_hub.update`."""
+        """``True`` while the button is held."""
         ...
 
 class _remote_buttons(NamedTuple):
@@ -587,9 +587,11 @@ class simple_hub:
     motors, lights and sensors by itself and calls your functions when a
     button or sensor changes. For everything else there is :meth:`hub`.
 
-    Call :meth:`update` (or :meth:`wait`) all the time: nothing happens
-    without it. It is also what calls your functions. They may use every
-    method except :meth:`connect`, :meth:`update` and :meth:`wait`.
+    All of this happens in the background, from the moment you create it. Your
+    functions are called between two steps of your program, also while it
+    sleeps, so the program only has to keep running. Keep them short: the
+    program and your other functions wait for them. An error in one is printed
+    in the console and does not stop the program.
 
     ``type`` is the kind of hub to connect to (see :mod:`lpf2.hub_type`); left
     out, any hub but no remote. ``address`` is the Bluetooth address of one
@@ -603,17 +605,14 @@ class simple_hub:
         """Search for the hub and wait until it is connected.
 
         Returns ``False`` if that took longer than ``timeoutMs`` milliseconds.
-        You don't have to call this: :meth:`update` searches too, without waiting.
+        You don't have to call this: the search goes on in the background anyway.
         """
         ...
     def update(self) -> None:
-        """Keep the connection going and call your functions. Call it all the time.
-
-        Can take a few seconds when it connects to a hub it has just found.
-        """
+        """Advanced: call your functions for what has just happened. Not needed — the hub does this in the background."""
         ...
     def wait(self, ms: int) -> None:
-        """Like ``time.sleep_ms(ms)``, but calls :meth:`update` meanwhile."""
+        """The same as ``time.sleep_ms(ms)``."""
         ...
     def isConnected(self) -> bool:
         """``True`` while connected to the other hub."""

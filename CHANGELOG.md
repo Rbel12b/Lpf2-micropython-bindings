@@ -4,6 +4,15 @@ Versions match the [`Lpf2`](https://github.com/Rbel12b/Lpf2) library: bindings
 `X.Y.Z` are built and tested against Lpf2 `X.Y.Z`. The version is in
 `lpf2_mp_version.h` and readable from Python as `lpf2.__version__`.
 
+## 3.3.0.1 — 2027-01-01
+
+- `simple_hub` is updated in the background, by a task of its own: programs no
+  longer have to call `update()`. Connecting no longer stops the program. The
+  Python functions are called on MicroPython's main task, as scheduled callbacks;
+  an exception in one is printed and no longer comes out of `update()`. They may
+  use all methods. `update()` and `wait()` still exist, but only run callbacks
+  that wait, and `wait()` is the same as `time.sleep_ms()`.
+
 ## 3.3.0 — 2027-01-01
 
 Requires Lpf2 3.3.0.
