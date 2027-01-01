@@ -4,6 +4,27 @@ Versions match the [`Lpf2`](https://github.com/Rbel12b/Lpf2) library: bindings
 `X.Y.Z` are built and tested against Lpf2 `X.Y.Z`. The version is in
 `lpf2_mp_version.h` and readable from Python as `lpf2.__version__`.
 
+## 3.3.0 — 2027-01-01
+
+Requires Lpf2 3.3.0.
+
+- New class `simple_hub` (Lpf2's `SimpleHub`, not on chips without Bluetooth):
+  connects to a LEGO hub or remote and reconnects, finds motors, lights and
+  sensors by itself and calls Python functions when a button or sensor changes.
+  Unlike the other classes it is not updated in the background: `update()` makes
+  the calls, in the thread of the program, and passes on their exceptions.
+- New class `power_functions` (Lpf2's `PowerFunctions`): controls LEGO Power
+  Functions IR receivers with an IR LED. Based on
+  [Arduino-PowerFunctions](https://github.com/jurriaan/Arduino-PowerFunctions) by
+  Jurriaan Pruis and its version in
+  [Legoino](https://github.com/corneliusmunz/legoino) by Cornelius Munz.
+- Ports of remote hubs: the end state of `startSpeedForTime()`,
+  `startSpeedForDegrees()` and `gotoAbsPosition()` now reaches the hub (fixed in
+  Lpf2).
+- Also fixed in Lpf2: color sensor getters no longer select the mode on every
+  call; mode deltas above 1 and large `presetEncoder()` positions are sent
+  correctly to remote hubs.
+
 ## 3.2.0.2 — 2026-12-30
 
 Only texts of the stubs changed.

@@ -211,8 +211,10 @@ typedef struct _mp_obj_lpf2_hub_t
     Lpf2::Hub *cpp_obj = nullptr;
     bool owned = false;
     mp_obj_t port_cache; // dict PortNum(int) -> port wrapper; identity + GC anchor
+    mp_obj_t parent_ref; // the simple_hub that owns cpp_obj, else MP_OBJ_NULL
 } mp_obj_lpf2_hub_t;
 extern const mp_obj_type_t lpf2_hub_type;
+extern const mp_obj_type_t lpf2_simple_hub_type;
 #endif
 
 typedef struct _mp_obj_lpf2_virtual_port_t
@@ -291,6 +293,7 @@ typedef struct _mp_obj_lpf2_emulated_port_t
     mp_obj_t device_ref; // keeps the attached virtual device alive
 } mp_obj_lpf2_emulated_port_t;
 extern const mp_obj_type_t lpf2_emulated_port_type;
+extern const mp_obj_type_t lpf2_power_functions_type;
 
 typedef struct {
     mp_obj_base_t base;

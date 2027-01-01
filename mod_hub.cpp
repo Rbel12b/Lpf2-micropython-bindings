@@ -17,6 +17,7 @@ static mp_obj_t lpf2_hub_make_new(const mp_obj_type_t *type,
     o->base.type = type;
     o->cpp_obj = new Lpf2::Hub();
     o->owned = true;
+    o->parent_ref = MP_OBJ_NULL;
     o->port_cache = mp_obj_new_dict(0);
     lpf2_reg_add<Lpf2::Hub>(o->cpp_obj);
     return MP_OBJ_FROM_PTR(o);

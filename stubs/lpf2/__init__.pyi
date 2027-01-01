@@ -2,14 +2,17 @@
 
 The ports on your hub (``hub.ports.A`` …) are :class:`port` objects:
 use them to see what's plugged in and to drive motors. ``lpf2`` also
-lets you connect to other LEGO hubs over Bluetooth (:class:`hub`) or
-make your hub pretend to be a LEGO hub (:class:`hub_emulation`).
+lets you connect to other LEGO hubs over Bluetooth (:class:`simple_hub`,
+:class:`hub`), make your hub pretend to be a LEGO hub
+(:class:`hub_emulation`) or control infrared Power Functions motors
+(:class:`power_functions`).
 Useful lists of numbers live in sub-modules like :mod:`~lpf2.color`
 and :mod:`~lpf2.device_type`.
 """
 
 from __future__ import annotations
-from typing import Optional, Sequence, Type, TypeVar, Union, overload
+from typing import NamedTuple, Optional, Sequence, Type, TypeVar, Union, overload
+from machine import Pin
 from lpf2 import port_num as port_num
 from lpf2 import hub_type as hub_type
 from lpf2 import hub_property as hub_property
@@ -550,6 +553,139 @@ class hub:
         """
         ...
 
+class _button:
+    """One button on a LEGO remote, from :meth:`simple_hub.remoteButtons`."""
+
+    def onPressed(self, callback: Optional[Callable[[], object]], repeatMs: int = 0) -> None:
+        """Call ``callback()`` when the button is pressed.
+
+        With ``repeatMs`` it is also called again every ``repeatMs``
+        milliseconds while the button is held. ``None`` removes the callback.
+        """
+        ...
+    def onReleased(self, callback: Optional[Callable[[], object]]) -> None:
+        """Call ``callback()`` when the button is let go. ``None`` removes the callback."""
+        ...
+    def isPressed(self) -> bool:
+        """``True`` while the button is held, as of the last :meth:`simple_hub.update`."""
+        ...
+
+class _remote_buttons(NamedTuple):
+    """The buttons on one side of a LEGO remote, from :meth:`simple_hub.remoteButtons`."""
+
+    up: _button
+    """The ``+`` button."""
+    stop: _button
+    """The red button in the middle."""
+    down: _button
+    """The ``-`` button."""
+
+class simple_hub:
+    """The easy way to use another LEGO hub or a LEGO remote over Bluetooth.
+
+    It finds the hub, connects again after the connection was lost, finds the
+    motors, lights and sensors by itself and calls your functions when a
+    button or sensor changes. For everything else there is :meth:`hub`.
+
+    Call :meth:`update` (or :meth:`wait`) all the time: nothing happens
+    without it. It is also what calls your functions. They may use every
+    method except :meth:`connect`, :meth:`update` and :meth:`wait`.
+
+    ``type`` is the kind of hub to connect to (see :mod:`lpf2.hub_type`); left
+    out, any hub but no remote. ``address`` is the Bluetooth address of one
+    exact hub (text like ``"aa:bb:cc:dd:ee:ff"``).
+
+    Missing on boards without Bluetooth (ESP32-S2, ESP32-P4).
+    """
+
+    def __init__(self, type: int = 0, address: str = "") -> None: ...
+    def connect(self, timeoutMs: int = 30000) -> bool:
+        """Search for the hub and wait until it is connected.
+
+        Returns ``False`` if that took longer than ``timeoutMs`` milliseconds.
+        You don't have to call this: :meth:`update` searches too, without waiting.
+        """
+        ...
+    def update(self) -> None:
+        """Keep the connection going and call your functions. Call it all the time.
+
+        Can take a few seconds when it connects to a hub it has just found.
+        """
+        ...
+    def wait(self, ms: int) -> None:
+        """Like ``time.sleep_ms(ms)``, but calls :meth:`update` meanwhile."""
+        ...
+    def isConnected(self) -> bool:
+        """``True`` while connected to the other hub."""
+        ...
+    def hub(self) -> hub:
+        """The :class:`hub` inside, for everything that has no method here.
+
+        Don't call its :meth:`hub.init` or :meth:`hub.connectHub`, and don't
+        change the mode of ports this object uses.
+        """
+        ...
+    @overload
+    def setMotor(self, power: int) -> None: ...
+    @overload
+    def setMotor(self, port: int, power: int) -> None:
+        """Set the power of a motor, -100 to 100.
+
+        Without ``port`` it is the first motor found on ports A to D. Use one
+        or the other way for a motor, not both. Port numbers are in
+        :mod:`lpf2.port_num`.
+
+        The power is remembered: you can set it before the hub is connected,
+        and a motor **starts again** when it is plugged in again or the hub
+        reconnects. Call ``setMotor(0)`` while :meth:`isConnected` is ``False``
+        if you don't want that.
+        """
+        ...
+    def setLight(self, brightness: int) -> None:
+        """Set the brightness (0..100) of the first light found on ports A to D. Remembered like :meth:`setMotor`."""
+        ...
+    def setLedColor(self, color: int) -> None:
+        """Set the hub's own light to a LEGO color (see :mod:`lpf2.color`). Remembered like :meth:`setMotor`."""
+        ...
+    def setLedRgb(self, r: int, g: int, b: int) -> None:
+        """Set the hub's own light to any color; each part is 0..255. Remembered like :meth:`setMotor`."""
+        ...
+    def onButtonPressed(self, callback: Optional[Callable[[], object]]) -> None:
+        """Call ``callback()`` when the button on the hub is pressed. ``None`` removes the callback."""
+        ...
+    def onButtonReleased(self, callback: Optional[Callable[[], object]]) -> None:
+        """Call ``callback()`` when the button on the hub is let go. ``None`` removes the callback."""
+        ...
+    @overload
+    def onDistanceChanged(self, callback: Callable[[int], object]) -> None: ...
+    @overload
+    def onDistanceChanged(self, port: int, callback: Callable[[int], object]) -> None:
+        """Call ``callback(distance)`` when the distance (0..10) changes.
+
+        Works with the WeDo 2.0 motion sensor and the BOOST color & distance
+        sensor: the first one found, or the one on ``port``. Each call adds a
+        callback.
+        """
+        ...
+    @overload
+    def onTiltChanged(self, callback: Callable[[int, int], object]) -> None: ...
+    @overload
+    def onTiltChanged(self, port: int, callback: Callable[[int, int], object]) -> None:
+        """Call ``callback(x, y)`` when the angles (degrees) change.
+
+        Works with the WeDo 2.0 tilt sensor and the one in the BOOST Move Hub:
+        the first one found, or the one on ``port``. Each call adds a callback.
+        """
+        ...
+    def remoteButtons(self, side: int) -> _remote_buttons:
+        """The ``up``, ``stop`` and ``down`` buttons on one side of a LEGO remote.
+
+        ``side`` is ``lpf2.port_num.poweredupremote.LEFT`` or ``RIGHT``. The
+        ``simple_hub`` must have been created with
+        ``lpf2.hub_type.POWERED_UP_REMOTE``.
+        """
+        ...
+
 class hub_emulation:
     """Make your hub pretend to be a LEGO hub, so LEGO apps can connect to it.
 
@@ -601,4 +737,41 @@ class hub_emulation:
         The emulation keeps ``p`` alive for as long as it runs; you don't
         need your own reference.
         """
+        ...
+
+class power_functions:
+    """Control LEGO Power Functions motors (the older, infrared system) with an IR LED.
+
+    ``pin`` is the pin the IR LED is connected to (a pin of the ESP32 itself),
+    ``channel`` is 0 to 3: the switch on the IR receiver shows 1 to 4.
+
+    Every command is sent five times and takes about half a second. Other
+    threads run meanwhile.
+    """
+
+    RED: int
+    """The red output of the receiver."""
+    BLUE: int
+    """The blue output of the receiver."""
+    BRAKE: int
+    """Speed that brakes the motor; 0 lets it roll."""
+
+    def __init__(self, pin: Union[int, Pin], channel: int = 0) -> None: ...
+    def setSpeed(self, output: int, speed: int) -> None:
+        """Set the speed of output ``RED`` or ``BLUE``: -100 to 100 (the receiver has 7 steps each way) or ``BRAKE``.
+
+        It stays until the next command.
+        """
+        ...
+    def setSpeeds(self, red: int, blue: int) -> None:
+        """Set the speed of both outputs at once.
+
+        The receiver stops both motors when this isn't sent again for about a second.
+        """
+        ...
+    def increment(self, output: int) -> None:
+        """Make one output one step faster."""
+        ...
+    def decrement(self, output: int) -> None:
+        """Make one output one step slower (then backwards)."""
         ...

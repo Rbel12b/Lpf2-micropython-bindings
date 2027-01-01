@@ -85,8 +85,10 @@ LPF2_DEFINE_MOD_WITH_GLOB_ATTR_USED(lpf2,
     LPF2_GET_LPF2_TYPE_REG(hub_emulation),
 #endif
     LPF2_GET_LPF2_TYPE_REG(device_descriptor),
+    LPF2_GET_LPF2_TYPE_REG(power_functions),
 #if CONFIG_BT_NIMBLE_ENABLED
     LPF2_GET_LPF2_TYPE_REG(hub),
+    LPF2_GET_LPF2_TYPE_REG(simple_hub),
 #endif
 );
 

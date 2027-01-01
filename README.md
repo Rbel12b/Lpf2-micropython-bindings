@@ -2,14 +2,14 @@
 
 MicroPython C++ user module exposing the [`Lpf2`](https://github.com/Rbel12b/Lpf2) protocol library.
 
-Provides the `lpf2` module: local + virtual ports, hub emulation, device descriptors, generic device subclassing, and built-in device wrappers (basic motor, encoder motor, color sensor, distance sensor).
+Provides the `lpf2` module: local + virtual ports, remote hubs, hub emulation, Power Functions IR, device descriptors, generic device subclassing, and built-in device wrappers (basic motor, encoder motor, color sensor, distance sensor).
 
 ## Requirements
 
 - MicroPython source tree (ESP-IDF port), cloned as a sibling
 - The [`Lpf2`](https://github.com/Rbel12b/Lpf2) C++ library, cloned as a sibling.
 
-  The bindings version matches the Lpf2 library version they are built against: use the same release/tag of both (for example Lpf2 `v3.2.0` with bindings `v3.2.0`). The version lives in `lpf2_mp_version.h` (`LPF2_MP_VERSION`), is readable at runtime as `lpf2.__version__`, and changes are listed in [CHANGELOG.md](CHANGELOG.md).
+  The bindings version matches the Lpf2 library version they are built against: use the same release/tag of both (for example Lpf2 `v3.3.0` with bindings `v3.3.0`). The version lives in `lpf2_mp_version.h` (`LPF2_MP_VERSION`), is readable at runtime as `lpf2.__version__`, and changes are listed in [CHANGELOG.md](CHANGELOG.md).
 - ESP-IDF 5.5.x
 
 ## Use as a Git submodule
@@ -73,6 +73,8 @@ git submodule update --init --recursive
 lpf2
 ├── __version__         — bindings version string (matches Lpf2)
 ├── port, mode, version, device_descriptor, hub_emulation, device_manager
+├── hub, simple_hub     — LEGO hubs over BLE (Lpf2::Hub, Lpf2::SimpleHub)
+├── power_functions     — LEGO Power Functions IR sender (Lpf2::PowerFunctions)
 ├── hub_type, device_type, alerts, battery_type, button_state, color, port_num
 ├── local.port          — direct UART port (Lpf2::Local::Port)
 ├── virtual.port        — virtual port (Lpf2::Virtual::Port)
