@@ -4,6 +4,18 @@ Versions match the [`Lpf2`](https://github.com/Rbel12b/Lpf2) library: bindings
 `X.Y.Z` are built and tested against Lpf2 `X.Y.Z`. The version is in
 `lpf2_mp_version.h` and readable from Python as `lpf2.__version__`.
 
+## 3.3.2 — 2027-01-02
+
+Requires Lpf2 3.3.2.
+
+- `simple_hub`: new C function `lpf2_simple_hub_close_all()` for the firmware to
+  call at the end of a program. It disconnects all objects at once; before, they
+  stayed connected until the next program replaced them. Commands given before,
+  such as `setMotor(0)`, are still sent. Most methods of an object closed this way
+  raise `RuntimeError`.
+- `hub`: the same with `lpf2_hub_close_all()`. Closed objects are like new ones
+  afterwards: not connected, `init()` starts a new search.
+
 ## 3.3.1 — 2027-01-02
 
 Requires Lpf2 3.3.1.

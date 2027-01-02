@@ -144,12 +144,13 @@ DEFINE_HUB_METHOD(get_port, (mp_obj_t self_in, mp_obj_t port_num_in)
     mp_obj_t key = mp_obj_new_int_from_uint(mp_obj_get_uint(port_num_in));
     mp_map_elem_t *slot = mp_map_lookup(
         mp_obj_dict_get_map(self->port_cache), key, MP_MAP_LOOKUP);
-    if (slot != NULL) {
-        return slot->value;
-    }
     std::shared_ptr<Lpf2::Port> p = self->cpp_obj->getPort((Lpf2::PortNum)mp_obj_get_uint(port_num_in));
     if (!p) {
         return mp_const_none;
+    }
+    // Another port: the hub was closed at the end of a program
+    if (slot != NULL && ((mp_obj_lpf2_port_t *)MP_OBJ_TO_PTR(slot->value))->cpp_obj == p.get()) {
+        return slot->value;
     }
     mp_obj_lpf2_port_t *o = (mp_obj_lpf2_port_t *)m_malloc_with_finaliser(sizeof(mp_obj_lpf2_port_t));
     o->base.type = &lpf2_remote_port_type;
@@ -214,6 +215,25 @@ DEFINE_HUB_METHOD(del, (mp_obj_t self_in)
     return mp_const_none;
 },
 MP_DEFINE_CONST_FUN_OBJ_1);
+
+// At the end of a program, with the GIL: the connections have to end now, even if
+// something keeps the Python objects alive.
+void lpf2_hub_close_all(void)
+{
+#ifdef LPF2_MUTEX_INVALID
+    if (lpf2_reg_mutex<Lpf2::Hub>() == LPF2_MUTEX_INVALID) return;
+#endif
+    Lpf2::Utils::MutexLock lock(lpf2_reg_mutex<Lpf2::Hub>()); // no update() meanwhile
+    auto &hubs = lpf2_reg<Lpf2::Hub>();
+    if (std::any_of(hubs.begin(), hubs.end(), [](Lpf2::Hub *hub) { return hub->isConnected(); })) {
+        vTaskDelay(pdMS_TO_TICKS(50)); // the last commands, such as startPower(0), must get out
+    }
+    for (Lpf2::Hub *hub : hubs) {
+        // A new one in the same place: the Python object stays valid
+        std::destroy_at(hub);
+        std::construct_at(hub);
+    }
+}
 
 static const mp_rom_map_elem_t lpf2_hub_locals_table[] = {
     {MP_ROM_QSTR(MP_QSTR___del__), MP_ROM_PTR(&GET_HUB_METHOD_OBJ(del))},
