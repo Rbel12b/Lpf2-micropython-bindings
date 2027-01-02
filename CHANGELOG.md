@@ -4,6 +4,14 @@ Versions match the [`Lpf2`](https://github.com/Rbel12b/Lpf2) library: bindings
 `X.Y.Z` are built and tested against Lpf2 `X.Y.Z`. The version is in
 `lpf2_mp_version.h` and readable from Python as `lpf2.__version__`.
 
+## 3.3.1 — 2027-01-02
+
+Requires Lpf2 3.3.1.
+
+- `hub` and `simple_hub`: fixed the errors `Request timed out` and `Hub error:
+  errorType: 6, msgType: 65` after connecting to a hub. Motors with fewer than
+  5 modes now start in mode 0.
+
 ## 3.3.0.1 — 2027-01-01
 
 - `simple_hub` is updated in the background, by a task of its own: programs no
